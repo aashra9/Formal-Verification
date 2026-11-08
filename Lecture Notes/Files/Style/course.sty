@@ -1,4 +1,4 @@
-\ProvidesPackage{../Files/Style/matroids}
+\ProvidesPackage{course}
 %--- We create a style file for all projects related to matroids.
 
 
@@ -204,13 +204,8 @@
 %--- ragged2e: the modified package for tackeling ragged text. Check: https://ctan.org/pkg/ragged2e?lang=en
 %--- float: to have the option H for putting figure, tables at the exact spot desired
 
-%--- Counting version number
-\usepackage{mVersion} 
-%--- mVersion: provides version with build number.
-\setVersion{2026.08} 
-%--- Sets the "official" version number. We are using the format year.month.build
-\increaseBuild 
-%--- Increases the build number at each build.
+%--- Version counting (mVersion) removed: \increaseBuild rewrites version.dat
+%--- on every pass, which makes latexmk loop forever.
 
 
 

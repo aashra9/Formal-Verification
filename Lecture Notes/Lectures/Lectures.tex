@@ -1,13 +1,18 @@
 \documentclass[a4paper, 12pt]{book} 
 
-\usepackage{../Files/Style/matroids}
 \makeatletter
 \def\input@path{%
+    {../Files/Style/}%
     {../Files/Diagrams/}%
     {../Files/Snips/}%
     {../Files/Tables/}%
 }
 \makeatother
+
+\input{../Files/Style/course.sty}
+
+%--- Fixed head height to satisfy scrlayer-scrpage's minimum.
+\setlength{\headheight}{15pt}
 
 
 \makeatletter
@@ -21,13 +26,10 @@
 
 
 
-\RequirePackage{etex} 
-
-
 %--- The documentation for the title can be found at: https://en.wikibooks.org/wiki/LaTeX/Title_Creation
 \title{Elements of Mathematical Formalization and Autoformalization with Lean}
 \author{Ahmed U. Ashraf}
-\date{\today }
+\date{November 2026}
 % \subtitle{Version~\version}
 
 \begin{document}
