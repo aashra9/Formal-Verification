@@ -1,0 +1,339 @@
+\documentclass[a4paper, 12pt]{book} 
+
+\usepackage{../Files/Style/matroids}
+\makeatletter
+\def\input@path{%
+    {../Files/Diagrams/}%
+    {../Files/Snips/}%
+    {../Files/Tables/}%
+}
+\makeatother
+
+
+\makeatletter
+\providecommand{\subtitle}[1]{\gdef\@subtitle{#1}}
+\providecommand{\@subtitle}{}
+\makeatother
+
+
+
+
+
+
+
+\RequirePackage{etex} 
+
+
+%--- The documentation for the title can be found at: https://en.wikibooks.org/wiki/LaTeX/Title_Creation
+\title{Elements of Mathematical Formalization and Autoformalization with Lean}
+\author{Ahmed U. Ashraf}
+\date{\today }
+% \subtitle{Version~\version}
+
+\begin{document}
+
+% \include{glossary}
+
+
+\maketitle
+%--- we would like to hyperlink each item in contensts page
+% \let\hypercontentsline=\contentsline
+% \renewcommand{\contentsline}[4]{\hypertarget{toc.#4}{}\hypercontentsline{#1}{#2}{#3}{#4}}
+%--- We print ToC: Table of Contents
+
+% \DeclareFontShape{U}{stmry}{b}{n}{<-> ssub * stmry/m/n}{}
+
+\tableofcontents\label{toc}
+%--- We print the list of figures, this might go at the end.
+
+
+
+
+% \listoffigures
+% %--- We print the list of tables, this might also go at the end.
+% \listoftables
+% %--- This is to add list of symbols as glossary
+% % \printunsrtglossary[type=symbols,style=long,title={List of Symbols}]
+
+
+% % List of Algorithms (- taken the idea from Discrete Algorithmic Mathematics by Stephen B.Maurer and ANthony Ralston.pdf)
+
+% \listofalgorithms
+% \addcontentsline{toc}{chapter}{List of Algorithms}
+
+% \listofflowcharts
+% %\addcontentsline{toc}{chapter}{List of Flowcharts}
+
+
+
+
+
+
+
+
+
+\chapter{Introduction}
+
+The Lectures are by Arul Shankar and Kevin H. Wilson.
+
+Course : Elements of Mathematical Formalization and Auto-Formalization with Lean
+
+
+Speakers:
+\begin{enumerate}
+    \item Ken Ono (Axiom Math).
+    \item Heather MacBeth (Imperial, Fordham, Mathlib).
+    \item David Ledvinka (UofT, Imperial, Mathlib).
+\end{enumerate}
+
+\section{Ken Ono's talk}
+
+OpenAI claims to solve Navier-Stokes problem.
+
+
+Math is in a period of promise and significant unease.
+Promise of AI:
+\begin{enumerate}
+    \item New searches for examples and arguments.
+    \item Cross-pollination across disciplines.
+    \item New proof-checking infrastructure.
+\end{enumerate}
+
+Unease of AI:
+\begin{enumerate}
+    \item plausible but false reasoning.
+    \item unclear attribution and credit.
+    \item new pressure on peer review.
+    \item industry hype, proprietary and unequal access.
+    \item future of education and unemployment.
+\end{enumerate}
+
+Art of Mathematics
+\begin{enumerate}
+    \item Choose the right example.
+    \item Ask the right question.
+    \item See the hidden structure.
+    \item Find the clean proof.
+    \item Explain why it is true.
+    \item Let time test it.
+\end{enumerate}
+
+
+What is different now
+\begin{enumerate}
+    \item Machine help in mathematics is not new.
+    \item Earlier systems were narrow and expert-facing.
+    \item Formal proof is now reusable infrastructure.
+    \item Reasoning now has a natural-language interface.
+    \item Discovery, reasoning, and verification can now meet.
+\end{enumerate}
+
+Discovery (examples, patterns, conjectures), Reasoning (LLMS, Literature search, Plans, Informal proofs and Proof sketches) and Verification (Formal statements, proof assistants, checked proofs, reusable libraries).
+
+PatternBoost: Charton-Ellenberg-Wagner-Williamson
+
+Machine Learning and AI
+
+IMO and Putnam.
+
+
+
+
+
+\begin{tabular}{||c|c||} \hline \hline 
+    2024 & Google DeepMind: AlphaProof AlphaGeometry \\  \hline 
+    2024 & Epoch AI: FrontierMath targets expert-level problems \\ \hline
+    2026 & First Proof: Research mathematics benchmark \\ \hline 
+    2026 & OpenAI: Model helps solves Erd\"os problem \#1196 \\ \hline 
+    2026 & Erd\"os unit distance problem, Jacobian conjecture, OpenAI's ten proofs \\ \hline 
+    Aug 2026 & 67.2\% of zeros of Riemann zeta function lies on critical line.\\ \hline 
+    2026 & 2/3rd zeros of Riemann hypothesis, Navier Stokes, ... \\ \hline 
+    2026 & Axiom \\ \hline \hline 
+\end{tabular}
+
+LLMs can be thought of as an extraordinary librarians. LLMs are stochastic. 
+
+Natural language transformed to definitions, types, lemmas, proof terms and then it get transformed to formal language.
+
+Formalization exposes the exact logical content of the idea.
+
+Lean is a language with a small trusted kernel. It has some bugs. AWS and Leo deMoura is continuously stress testing.
+
+
+Other systems: Coq/Rocq, Isabelle/HOL, HOL Light, Mizar, Agda, Metamath, ACL2.
+
+AXLE is now available as a free service.
+
+A NEW PROOF THAT MORE THAN 2/3 OF THE ZEROS OF THE
+RIEMANN ZETA FUNCTION ARE SIMPLE AND ON THE CRITICAL
+LINE
+YOUNESS LAMZOURI
+
+
+Proof distillation.
+
+Variants of the Selberg sieve, and bounded interval containing many primes.
+
+
+Twin prime conjecture. Maynard-Tao. Polymath 246 apart (12 years it stood stable.). Announced 140 apart. Now at 186.
+
+Dependency graph is a very nice representation of inferences.
+
+\url{Palomar}
+
+Short show in town
+
+
+
+\begin{problem}[\emph{The Andrews-Dhar problem}]
+    For nonexceptional $n$, prove combinatorially that
+    \begin{align}
+        \# C_3(n) &= \frac{\# D_3(n)}{3}
+    \end{align}
+\end{problem}
+
+
+
+\begin{problem}[\emph{Veech surfaces}]
+    Teichmuller theory. Dynamics of Moduli 
+\end{problem}
+
+
+Lieden declaration.
+
+Swarms of agent.
+
+
+
+\section{Discovery}
+
+Many conjectures in mathematics has begun from large data sets. Computers have increased the volume of data that can be generated. 
+\begin{enumerate}
+    \item \emph{The Prime Number theorem}: Legendre conjectured based on the tables of primes by Felkel and Vega.
+    \item \emph{The Birch and Swinnerton-Dyer Conjecture}: Birch and Swinnerton-Dyer conjectured based on large scale computations on the EDSAC-2.
+    \item \emph{Murmurations}: Machine learning algorithms picked up odd patterns in Frobenius eigenvalues recorded in the LMFDB, which led to Zubrilina (2022)'s proof of the existence of these patterns. 
+\end{enumerate}
+
+
+\section{Proofs}
+
+Certain proofs in mathematics have relied heavily on computations to check large cases:
+\begin{enumerate}
+    \item Four color theorem: Apple and Haken (1976) demonstrates that every planar graph is four-colorable by checking many examples with a computer.
+    \item \emph{Kepler conjecture}: Hales (1998) demonstrated the optimal sphere packing in dimension three by solving tens of thousands of linear programs.
+    \item \emph{Odd Goldbach conjecture}: Helfgott (2013) proved that every odd number greater than 5 is the sum of three primes by showing this is true for every odd number $> 10^{27}$, and eliminating another large chunk of numbers $10^{27}$ with the theory of $L$- functions, and then checking the remaining many trillions of examples by computer.
+\end{enumerate}
+
+
+\section{Verification}
+
+Appel-Haken's and Hales' proofs were not universally accepted at the time due to being uncheckable by humans. And indeed, errors were eventually found in these proofs, where not every required case was checked! Of course, that's true of many proofs in mathematics: “obvious” arguments sometimes aren't obvious, “trivial” errors are sometimes forgiven. This led to the development of formally checkable mathematics: Instead of writing proofs in a
+human language, we write them in a computer language that can be entirely checked by a computer:
+\begin{enumerate}
+    \item Four-Colour Theorem: Formalized by Werner and Gonthier (2005)
+    \item Kepler Conjecture: Formalized by Hales et al (2014)
+    \item Polynomial Frieman-Ruzsa: Formalied by Tao, Dillies, and Mehta faster than the typical review timelines for a number theory paper in 2023.
+\end{enumerate}
+
+
+\url{https://mathathonchallenge.com/}
+
+\url{https://1stproof.org/}
+
+\href{https://axle.axiommath.ai/}{Axiom Lean Engine}
+
+
+A large part of this course involves building AI agents to do mathematical tasks on your behalf. As such, we encourage you to use AI tools to help you understand material, but we expect you to be familiar with whatever it spits out. Moreover, after you solve any homework assignment, we encourage you to ask AI tools to do it too. From this, we hope you
+\begin{enumerate}
+    \item  gain perspective on what AIs are good at and what they aren't good at.
+    \item measure your own progress of understanding
+\end{enumerate}
+
+
+\section{References}
+
+\begin{enumerate}
+    \item \href{https://lean-lang.org/doc/reference/latest/}{Lean Reference Manual}.
+    \item \href{https://lean-lang.org/learn/}{Lean Documentation Overview}.
+    \item \href{https://leanprover-community.github.io/mathematics_in_lean/C01_Introduction.html}{Mathematics in Lean}.
+    \item \href{https://adam.math.hhu.de/#/g/leanprover-community/nng4}{The Natural Number Game}.
+    \item \href{https://leanprover-community.github.io/lean4-metaprogramming-book/main/01_intro.html}{Metaprogramming in Lean 4}.
+    \item \href{https://web.stanford.edu/class/cs99/}{Theorem proving in Lean 4}.
+\end{enumerate}
+
+
+\section{Courses}
+
+Some courses:
+\begin{enumerate}
+    \item \href{https://klavinslab.org/LeanW26/}{Eric Klavins}. 
+    \item \href{https://hrmacbeth.github.io/math2001/}{The Mechanics of Proof}.
+    \item \href{https://web.stanford.edu/class/cs99/}{CS 99: Functional Programming and Theorem Proving in Lean 4.}
+    \item \href{https://matematiflo.github.io/CompAssistedMath2025/}{Computer-assisted mathematics seminar Heidelberg University, Summer Semester 2025}.
+    \item \href{https://adam.math.hhu.de/#/g/emilyriehl/ReintroductionToProofs}{Reintroduction to Proofs}.
+
+\end{enumerate}
+
+
+
+\chapter{Binary quadratic forms and their invariants}
+
+We will illustrate these ideas via integral binary quadratic forms:
+\begin{align}
+    V(\mathbb{Z}) &\defn \bigg\{ Q(x, y) = ax^2 + bxy +cy^2: a, b, c \in \mathbb{Z} \bigg\}
+\end{align}
+There are two natural ways to define their type.
+\begin{enumerate}
+    \item \emph{Coefficient triples:} Store the coefficients as a triple of integers:
+    \begin{align}
+        Q = (a, b, c) \in \mathbb{Z}^3
+    \end{align}
+    \item \emph{Quadratic functions on lattice}: View the form as a quadratic function on the standard lattice
+    \begin{align}
+        Q: \mathbb{Z} \times \mathbb{Z} &\longrightarrow \mathbb{Z} \\
+        Q(\alpha x, \alpha y) &\defn \alpha^2 Q(x, y) \footnotemark
+    \end{align}
+    \footnote{Implementing this in Lean is more complicated.}
+\end{enumerate}
+
+
+The space of integral binary quadratic forms $V(\mathbb{Z})$. For $\gamma \in \mathrm{SL}_2(\mathbb{Z})$, and $\mathbf{v} = (x, y)^T$, define
+\begin{align}
+    (\gamma \cdot Q)(\mathbf{v}) &\defn Q(\gamma^{-1} \mathbf{v})
+\end{align}
+The action is via linear change of variables. The discriminant 
+\begin{align}
+    \mathrm{disc}(Q) &\defn b^2 - 4ac
+\end{align}
+is unchanged by this action. In fact, it generates all polynomial invariants:
+\begin{align}
+    \mathbb{Z}[V]^{\mathrm{SL}_2(\mathbb{Z})}  &= \mathbb{Z}[\mathrm{disc}]
+\end{align}
+In particular, every homogenous invariant is a multiple of a power of the discriminant.
+
+\begin{definition}
+    A \emph{quadratic order}\index{quadratic order} is a subring $S$ of a quadratic field that contains 1 and is free of rank 2 over $\mathbb{Z}$.
+\end{definition}
+
+You can define a discriminant of a quadratic order.
+\begin{align}
+    \mathrm{disc}(S) &\defn \det(\mathrm{tr}_{K/\mathbb{Q}} (\omega_i \omega_j))_{1 \leq i, j \leq 2} 
+\end{align}
+
+
+
+\begin{proposition}
+    There is a natural bijection 
+    \begin{align}
+        \mathrm{SL}_2(\mathbb{Z}) \backslash \mathrm{Prim}^+_\Delta(\mathbb{Z}) &\longleftrightarrow \mathrm{Pic}(S_\Delta) \\
+    \end{align}
+\end{proposition}
+
+% \printbibliography
+% \printindex
+
+
+
+
+
+\end{document}

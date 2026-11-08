@@ -1,3 +1,27 @@
-/Fields Academy Shared Graduate Course_ Elements of Mathematical Formalization and Auto-Formalization with Lean _ Fields Institute for Research in Mathematical Sciences.html
-/Recordings
+# macOS
+.DS_Store
+**/.DS_Store
+
+# Local-only recordings, links, and captured web page
+/Recordings/
 /URLs.txt
+/Fields Academy Shared Graduate Course_*.html
+
+# Lean build artifacts (the nested project also has its own .gitignore)
+.lake/
+
+# LaTeX build artifacts
+*.aux
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.idx
+*.ilg
+*.ind
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+Lecture Notes/Lectures/build/
