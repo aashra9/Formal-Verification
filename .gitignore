@@ -12,6 +12,7 @@
 
 # LaTeX build artifacts
 *.aux
+*.bbl
 *.bcf
 *.blg
 *.fdb_latexmk
@@ -22,6 +23,11 @@
 *.log
 *.out
 *.run.xml
+*.synctex
 *.synctex.gz
+*.synctex(busy)
 *.toc
 Lecture Notes/Lectures/build/
+
+# Editor / tooling scratch directories
+.kilo/

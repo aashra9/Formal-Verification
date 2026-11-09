@@ -1,4 +1,4 @@
-\ProvidesPackage{course}
+\ProvidesPackage{course}[2026/11/08 v2.2 Course notes]
 %--- We create a style file for all projects related to matroids.
 
 
@@ -11,6 +11,7 @@
 %--- Notation for this document. Skip it now. Only read if needed
 %--- TCS: Theoretical Computer Science
 %--- TOC: Table of Contents
+
 
 
 %--- UTF-8 is the default input encoding in modern LaTeX (since 2018).
@@ -31,7 +32,7 @@
 
 
 %--- Package for creating index 
-\usepackage{imakeidx} % make index
+\usepackage[noautomatic,quiet]{imakeidx} % make index; latexmk runs makeindex
 \makeindex
 % \makeindex[name=notation, title=Notation Index]
 % \makeindex[name=general, title=General Index]
@@ -61,6 +62,7 @@
 %--- etoolbox: this will help us define subtitle
 %--- which we do right below
 \makeatletter
+\providecommand{\@subtitle}{}
 \def\subtitle#1{\gdef\@subtitle{#1}}
 \patchcmd\maketitle
   {{\LARGE \@title \par}}
@@ -98,12 +100,9 @@
 
 
 
-% bibliography
-\usepackage[
-  style=alphabetic, % or your chosen style
-  backref=true   % <--- Enables backreferences natively
-]{biblatex}
-\addbibresource{../Files/Bibliography/References.bib}
+%--- Bibliography is intentionally not loaded: the notes currently use
+%--- \href for references rather than \cite.  Add biblatex back when a
+%--- course-specific .bib file is introduced.
 
 
 \usepackage{pdflscape}
@@ -184,12 +183,8 @@
 
 
 
-%--- For testing
-\usepackage{blindtext}
-%--- to insert blind text for testing eg. \blindtext
-
-
 \usepackage{array, blkarray}
+\usepackage{booktabs, tabularx}
 %--- array: for various kind of arrays: multicolumn, tabular environment
 %---blkarray: for environments: matrix, bmatrix, pmatrix, vmatrix
 
@@ -266,7 +261,7 @@
 \usepackage{lmodern}   % Latin modern for sans serif
 %\usepackage{mathpazo}  % Palatino for serif and math
 \usepackage{sansmath} % for sanserif
-% \usepackage[protrusion=true,expansion=true]{microtype}
+\usepackage[protrusion=true,expansion=true]{microtype} % better justification
 %\usepackage{mathscinet}
 
 
@@ -544,7 +539,6 @@
 \DeclareMathOperator\Bl{Bl} % blowup
 \DeclareMathOperator\Comp{Comp} % set of compositions
 \DeclareMathOperator\comp{comp} % number of compositions
-\renewcommand\L{\mathcal{L}} % for linear extensions of a poset.
 \DeclareMathOperator\diag{diag} % diagram of a composition or other objects
 
 %--- Permutations
@@ -647,8 +641,6 @@
 \newcommand\ext{\mathrm{ext}} % exterior
 %\newcommand\id{\mathrm{id}} % identity map
 \newcommand\cone{\mathrm{cone}} % cone
-\renewcommand\t{\mathtt{T}} % translation ideal
-\renewcommand\vert{\mathrm{vert}} % \vert for vertices of polytope
 \newcommand{\diam}{\mathrm{diam}} % diameter of a Euclidean set
 \DeclareMathOperator\relint{relint} % relative interior
 \DeclareMathOperator\indeg{indeg} % morse theory on polytopes

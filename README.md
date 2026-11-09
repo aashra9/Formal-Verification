@@ -49,10 +49,22 @@ Current status: all ten lecture files build. `lec09.lean` intentionally contains
 
 ```bash
 cd "Lecture Notes/Lectures"
-latexmk -pdf -outdir=build Lectures.tex
+latexmk -pdf Lectures.tex
 ```
 
-The generated PDF is `Lecture Notes/Lectures/build/Lectures.pdf`. The tracked copy at `Lecture Notes/Lectures/Lectures.pdf` is the published version and may lag behind the source.
+The local `latexmkrc` puts auxiliary files and the PDF in `build/` and adds
+`../Files/Style` to `TEXINPUTS` so that `\usepackage{course}` resolves. The
+generated PDF is `Lecture Notes/Lectures/build/Lectures.pdf`. The tracked copy
+at `Lecture Notes/Lectures/Lectures.pdf` is the published version and may lag
+behind the source.
+
+From the repository root you can also run:
+
+```bash
+make notes   # build the notes
+make lean    # build the Lean project
+make check   # build both
+```
 
 ## Course resources
 

@@ -2,23 +2,16 @@
 
 \makeatletter
 \def\input@path{%
-    {../Files/Style/}%
     {../Files/Diagrams/}%
     {../Files/Snips/}%
     {../Files/Tables/}%
 }
 \makeatother
 
-\input{../Files/Style/course.sty}
+\usepackage{course}
 
 %--- Fixed head height to satisfy scrlayer-scrpage's minimum.
 \setlength{\headheight}{15pt}
-
-
-\makeatletter
-\providecommand{\subtitle}[1]{\gdef\@subtitle{#1}}
-\providecommand{\@subtitle}{}
-\makeatother
 
 
 
@@ -39,8 +32,8 @@
 
 \maketitle
 %--- we would like to hyperlink each item in contensts page
-% \let\hypercontentsline=\contentsline
-% \renewcommand{\contentsline}[4]{\hypertarget{toc.#4}{}\hypercontentsline{#1}{#2}{#3}{#4}}
+\let\hypercontentsline=\contentsline
+\renewcommand{\contentsline}[4]{\hypertarget{toc.#4}{}\hypercontentsline{#1}{#2}{#3}{#4}}
 %--- We print ToC: Table of Contents
 
 % \DeclareFontShape{U}{stmry}{b}{n}{<-> ssub * stmry/m/n}{}
@@ -90,7 +83,7 @@ Speakers:
 
 \section{Ken Ono's talk}
 
-OpenAI claims to solve Navier-Stokes problem.
+OpenAI announces a claimed solution to the Navier--Stokes problem.
 
 
 Math is in a period of promise and significant unease.
@@ -130,9 +123,9 @@ What is different now
     \item Discovery, reasoning, and verification can now meet.
 \end{enumerate}
 
-Discovery (examples, patterns, conjectures), Reasoning (LLMS, Literature search, Plans, Informal proofs and Proof sketches) and Verification (Formal statements, proof assistants, checked proofs, reusable libraries).
+Discovery (examples, patterns, conjectures), reasoning (LLMs, literature search, plans, informal proofs and proof sketches), and verification (formal statements, proof assistants, checked proofs, reusable libraries).
 
-PatternBoost: Charton-Ellenberg-Wagner-Williamson
+PatternBoost: Charton--Ellenberg--Wagner--Williamson.
 
 Machine Learning and AI
 
@@ -142,24 +135,31 @@ IMO and Putnam.
 
 
 
-\begin{tabular}{||c|c||} \hline \hline 
-    2024 & Google DeepMind: AlphaProof AlphaGeometry \\  \hline 
-    2024 & Epoch AI: FrontierMath targets expert-level problems \\ \hline
-    2026 & First Proof: Research mathematics benchmark \\ \hline 
-    2026 & OpenAI: Model helps solves Erd\"os problem \#1196 \\ \hline 
-    2026 & Erd\"os unit distance problem, Jacobian conjecture, OpenAI's ten proofs \\ \hline 
-    Aug 2026 & 67.2\% of zeros of Riemann zeta function lies on critical line.\\ \hline 
-    2026 & 2/3rd zeros of Riemann hypothesis, Navier Stokes, ... \\ \hline 
-    2026 & Axiom \\ \hline \hline 
-\end{tabular}
+\begin{table}[h]
+    \centering
+    \small
+    \begin{tabularx}{\textwidth}{@{}lX@{}}
+        \toprule
+        2024 & Google DeepMind: AlphaProof, AlphaGeometry \\
+        \midrule
+        2024 & Epoch AI: FrontierMath targets expert-level problems \\
+        2026 & First Proof: research mathematics benchmark \\
+        2026 & OpenAI: model helps solve Erd\H{o}s problem \#1196 \\
+        2026 & Erd\H{o}s unit-distance problem, Jacobian conjecture, OpenAI's ten proofs \\
+        Aug 2026 & 67.2\% of the zeros of the Riemann zeta function lie on the critical line \\
+        2026 & 2/3 of the zeros of the Riemann zeta function, Navier--Stokes, \ldots \\
+        2026 & Axiom \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
 
-LLMs can be thought of as an extraordinary librarians. LLMs are stochastic. 
+LLMs can be thought of as extraordinary librarians. LLMs are stochastic.
 
-Natural language transformed to definitions, types, lemmas, proof terms and then it get transformed to formal language.
+Natural language is transformed into definitions, types, lemmas, and proof terms, and then into formal language.
 
 Formalization exposes the exact logical content of the idea.
 
-Lean is a language with a small trusted kernel. It has some bugs. AWS and Leo deMoura is continuously stress testing.
+Lean is a language with a small trusted kernel. It has some bugs. AWS and Leo de Moura continuously stress-test it.
 
 
 Other systems: Coq/Rocq, Isabelle/HOL, HOL Light, Mizar, Agda, Metamath, ACL2.
@@ -174,14 +174,14 @@ YOUNESS LAMZOURI
 
 Proof distillation.
 
-Variants of the Selberg sieve, and bounded interval containing many primes.
+Variants of the Selberg sieve, and bounded intervals containing many primes.
 
 
-Twin prime conjecture. Maynard-Tao. Polymath 246 apart (12 years it stood stable.). Announced 140 apart. Now at 186.
+Twin prime conjecture: Zhang, Maynard, and the Polymath8 project proved that there are infinitely many prime pairs with bounded gap.
 
-Dependency graph is a very nice representation of inferences.
+Dependency graphs are a very nice representation of inferences.
 
-\url{Palomar}
+Palomar
 
 Short show in town
 
@@ -197,23 +197,23 @@ Short show in town
 
 
 \begin{problem}[\emph{Veech surfaces}]
-    Teichmuller theory. Dynamics of Moduli 
+    Teichm\"uller theory. Dynamics of moduli spaces.
 \end{problem}
 
 
-Lieden declaration.
+Leiden Declaration.
 
-Swarms of agent.
+Swarms of agents.
 
 
 
 \section{Discovery}
 
-Many conjectures in mathematics has begun from large data sets. Computers have increased the volume of data that can be generated. 
+Many conjectures in mathematics have begun from large data sets. Computers have increased the volume of data that can be generated.
 \begin{enumerate}
-    \item \emph{The Prime Number theorem}: Legendre conjectured based on the tables of primes by Felkel and Vega.
-    \item \emph{The Birch and Swinnerton-Dyer Conjecture}: Birch and Swinnerton-Dyer conjectured based on large scale computations on the EDSAC-2.
-    \item \emph{Murmurations}: Machine learning algorithms picked up odd patterns in Frobenius eigenvalues recorded in the LMFDB, which led to Zubrilina (2022)'s proof of the existence of these patterns. 
+    \item \emph{The Prime Number Theorem}: Legendre conjectured it based on the tables of primes by Felkel and Vega.
+    \item \emph{The Birch and Swinnerton-Dyer Conjecture}: Birch and Swinnerton-Dyer conjectured it based on large-scale computations on the EDSAC-2.
+    \item \emph{Murmurations}: Machine learning algorithms picked up odd patterns in Frobenius eigenvalues recorded in the LMFDB, which led to Zubrilina's (2022) proof of the existence of these patterns.
 \end{enumerate}
 
 
@@ -221,20 +221,19 @@ Many conjectures in mathematics has begun from large data sets. Computers have i
 
 Certain proofs in mathematics have relied heavily on computations to check large cases:
 \begin{enumerate}
-    \item Four color theorem: Apple and Haken (1976) demonstrates that every planar graph is four-colorable by checking many examples with a computer.
-    \item \emph{Kepler conjecture}: Hales (1998) demonstrated the optimal sphere packing in dimension three by solving tens of thousands of linear programs.
-    \item \emph{Odd Goldbach conjecture}: Helfgott (2013) proved that every odd number greater than 5 is the sum of three primes by showing this is true for every odd number $> 10^{27}$, and eliminating another large chunk of numbers $10^{27}$ with the theory of $L$- functions, and then checking the remaining many trillions of examples by computer.
+    \item \emph{Four Color Theorem}: Appel and Haken (1976) demonstrated that every planar graph is four-colorable by checking many cases with a computer.
+    \item \emph{Kepler Conjecture}: Hales (1998) proved the optimal sphere packing in dimension three by solving tens of thousands of linear programs.
+    \item \emph{Weak Goldbach Conjecture}: Helfgott (2013) proved that every odd number greater than 5 is the sum of three primes by proving the result for all odd numbers $> 10^{27}$, handling the remaining range with the theory of $L$-functions, and checking the remaining cases by computer.
 \end{enumerate}
 
 
 \section{Verification}
 
-Appel-Haken's and Hales' proofs were not universally accepted at the time due to being uncheckable by humans. And indeed, errors were eventually found in these proofs, where not every required case was checked! Of course, that's true of many proofs in mathematics: “obvious” arguments sometimes aren't obvious, “trivial” errors are sometimes forgiven. This led to the development of formally checkable mathematics: Instead of writing proofs in a
-human language, we write them in a computer language that can be entirely checked by a computer:
+Appel--Haken's and Hales's proofs were not universally accepted at the time because they were uncheckable by humans. And indeed, errors were eventually found in these proofs, where not every required case was checked! Of course, that is true of many proofs in mathematics: ``obvious'' arguments sometimes are not obvious, and ``trivial'' errors are sometimes forgiven. This led to the development of formally checkable mathematics: instead of writing proofs in a human language, we write them in a computer language that can be entirely checked by a computer:
 \begin{enumerate}
-    \item Four-Colour Theorem: Formalized by Werner and Gonthier (2005)
-    \item Kepler Conjecture: Formalized by Hales et al (2014)
-    \item Polynomial Frieman-Ruzsa: Formalied by Tao, Dillies, and Mehta faster than the typical review timelines for a number theory paper in 2023.
+    \item \emph{Four Color Theorem}: formalized by Werner and Gonthier (2005).
+    \item \emph{Kepler Conjecture}: formalized by Hales et al. (2014).
+    \item \emph{Polynomial Freiman--Ruzsa}: formalized by Tao, Dillies, and Mehta in 2023, faster than the typical review timeline for a number theory paper.
 \end{enumerate}
 
 
@@ -245,7 +244,7 @@ human language, we write them in a computer language that can be entirely checke
 \href{https://axle.axiommath.ai/}{Axiom Lean Engine}
 
 
-A large part of this course involves building AI agents to do mathematical tasks on your behalf. As such, we encourage you to use AI tools to help you understand material, but we expect you to be familiar with whatever it spits out. Moreover, after you solve any homework assignment, we encourage you to ask AI tools to do it too. From this, we hope you
+A large part of this course involves building AI agents to do mathematical tasks on your behalf. As such, we encourage you to use AI tools to help you understand the material, but we expect you to be familiar with whatever output they produce. Moreover, after you solve any homework assignment, we encourage you to ask AI tools to do it too. From this, we hope you
 \begin{enumerate}
     \item  gain perspective on what AIs are good at and what they aren't good at.
     \item measure your own progress of understanding
@@ -290,12 +289,12 @@ There are two natural ways to define their type.
     \begin{align}
         Q = (a, b, c) \in \mathbb{Z}^3
     \end{align}
-    \item \emph{Quadratic functions on lattice}: View the form as a quadratic function on the standard lattice
+    \item \emph{Quadratic functions on the lattice}: View the form as a quadratic function on the standard lattice
     \begin{align}
         Q: \mathbb{Z} \times \mathbb{Z} &\longrightarrow \mathbb{Z} \\
         Q(\alpha x, \alpha y) &\defn \alpha^2 Q(x, y) \footnotemark
     \end{align}
-    \footnote{Implementing this in Lean is more complicated.}
+    \footnotetext{Implementing this in Lean is more complicated.}
 \end{enumerate}
 
 
@@ -311,7 +310,7 @@ is unchanged by this action. In fact, it generates all polynomial invariants:
 \begin{align}
     \mathbb{Z}[V]^{\mathrm{SL}_2(\mathbb{Z})}  &= \mathbb{Z}[\mathrm{disc}]
 \end{align}
-In particular, every homogenous invariant is a multiple of a power of the discriminant.
+In particular, every homogeneous invariant is a multiple of a power of the discriminant.
 
 \begin{definition}
     A \emph{quadratic order}\index{quadratic order} is a subring $S$ of a quadratic field that contains 1 and is free of rank 2 over $\mathbb{Z}$.
@@ -331,8 +330,7 @@ You can define a discriminant of a quadratic order.
     \end{align}
 \end{proposition}
 
-% \printbibliography
-% \printindex
+\printindex
 
 
 
