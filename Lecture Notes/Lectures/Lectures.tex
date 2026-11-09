@@ -1,5 +1,10 @@
 \documentclass[a4paper, 12pt]{book} 
 
+\usepackage{course}
+
+%--- Fixed head height to satisfy scrlayer-scrpage's minimum.
+\setlength{\headheight}{15pt}
+
 \makeatletter
 \def\input@path{%
     {../Files/Diagrams/}%
@@ -8,21 +13,11 @@
 }
 \makeatother
 
-\usepackage{course}
-
-%--- Fixed head height to satisfy scrlayer-scrpage's minimum.
-\setlength{\headheight}{15pt}
-
-
-
-
-
-
 
 %--- The documentation for the title can be found at: https://en.wikibooks.org/wiki/LaTeX/Title_Creation
 \title{Elements of Mathematical Formalization and Autoformalization with Lean}
 \author{Ahmed U. Ashraf}
-\date{November 2026}
+\date{\today }
 % \subtitle{Version~\version}
 
 \begin{document}
@@ -32,8 +27,8 @@
 
 \maketitle
 %--- we would like to hyperlink each item in contensts page
-\let\hypercontentsline=\contentsline
-\renewcommand{\contentsline}[4]{\hypertarget{toc.#4}{}\hypercontentsline{#1}{#2}{#3}{#4}}
+% \let\hypercontentsline=\contentsline
+% \renewcommand{\contentsline}[4]{\hypertarget{toc.#4}{}\hypercontentsline{#1}{#2}{#3}{#4}}
 %--- We print ToC: Table of Contents
 
 % \DeclareFontShape{U}{stmry}{b}{n}{<-> ssub * stmry/m/n}{}
@@ -65,13 +60,59 @@
 
 
 
+\chapter{Resources}
 
+
+\section{People}
+
+Interesting people to follow: \href{https://www.dpmms.cam.ac.uk/~wtg10/}{Timothy Gowers} (and his \href{https://gowers.wordpress.com/}{blog}), \href{https://leodemoura.github.io/}{Leonardo de Moura}, \href{https://www.ma.imperial.ac.uk/~hmacbeth/}{Heather Macbeth}, \href{https://www.math.ucla.edu/~tao/}{Terence Tao}, \href{https://profiles.imperial.ac.uk/k.buzzard}{Kevin Buzzard}, \href{https://www.andrew.cmu.edu/user/avigad/}{Jeremy Avigad}, \href{https://robertylewis.com/}{Robert Y. Lewis}.
+
+
+\section{References}
+
+\begin{enumerate}
+    \item \href{https://lean-lang.org/doc/reference/latest/}{Lean Reference Manual}.
+    \item \href{https://lean-lang.org/learn/}{Lean Documentation Overview}.
+    \item \href{https://leanprover-community.github.io/mathematics_in_lean/C01_Introduction.html}{Mathematics in Lean}.
+    \item \href{https://adam.math.hhu.de/#/g/leanprover-community/nng4}{The Natural Number Game}.
+    \item \href{https://leanprover-community.github.io/lean4-metaprogramming-book/main/01_intro.html}{Metaprogramming in Lean 4}.
+    \item \href{https://web.stanford.edu/class/cs99/}{Theorem proving in Lean 4}.
+\end{enumerate}
+
+
+\begin{enumerate}
+    \item \href{https://live.lean-lang.org/}{Lean Web}.
+    \item \href{https://leanprover.zulipchat.com/}{Zulip}.
+    \item \href{https://leansearch.net/}{Lean Search}.
+    \item \href{https://loogle.lean-lang.org/}{Loogle}.
+\end{enumerate}
+
+
+
+
+\section{Courses}
+
+Some courses:
+\begin{enumerate}
+    \item \href{https://klavinslab.org/LeanW26/}{Eric Klavins}. 
+    \item \href{https://klavinslab.org/LeanPIMS26/}{PIMS 2026}.
+    \item \href{https://hrmacbeth.github.io/math2001/}{The Mechanics of Proof}.
+    \item \href{https://web.stanford.edu/class/cs99/}{CS 99: Functional Programming and Theorem Proving in Lean 4.}
+    \item \href{https://matematiflo.github.io/CompAssistedMath2025/}{Computer-assisted mathematics seminar Heidelberg University, Summer Semester 2025}.
+    \item \href{https://adam.math.hhu.de/#/g/emilyriehl/ReintroductionToProofs}{Reintroduction to Proofs}.
+    \item \href{https://iuuk.mff.cuni.cz/~samal/vyuka/2526/Lean/}{Samal}
+    \item \href{https://git.olsak.net/mirek/lean-teaching/src/branch/master}{Lean at Charles University}.
+    
+
+\end{enumerate}
 
 \chapter{Introduction}
 
 The Lectures are by Arul Shankar and Kevin H. Wilson.
 
-Course : Elements of Mathematical Formalization and Auto-Formalization with Lean
+Course : Elements of Mathematical Formalization and Auto-Formalization with Lean.
+
+
 
 
 Speakers:
@@ -251,29 +292,9 @@ A large part of this course involves building AI agents to do mathematical tasks
 \end{enumerate}
 
 
-\section{References}
-
-\begin{enumerate}
-    \item \href{https://lean-lang.org/doc/reference/latest/}{Lean Reference Manual}.
-    \item \href{https://lean-lang.org/learn/}{Lean Documentation Overview}.
-    \item \href{https://leanprover-community.github.io/mathematics_in_lean/C01_Introduction.html}{Mathematics in Lean}.
-    \item \href{https://adam.math.hhu.de/#/g/leanprover-community/nng4}{The Natural Number Game}.
-    \item \href{https://leanprover-community.github.io/lean4-metaprogramming-book/main/01_intro.html}{Metaprogramming in Lean 4}.
-    \item \href{https://web.stanford.edu/class/cs99/}{Theorem proving in Lean 4}.
-\end{enumerate}
+\section{Resources}
 
 
-\section{Courses}
-
-Some courses:
-\begin{enumerate}
-    \item \href{https://klavinslab.org/LeanW26/}{Eric Klavins}. 
-    \item \href{https://hrmacbeth.github.io/math2001/}{The Mechanics of Proof}.
-    \item \href{https://web.stanford.edu/class/cs99/}{CS 99: Functional Programming and Theorem Proving in Lean 4.}
-    \item \href{https://matematiflo.github.io/CompAssistedMath2025/}{Computer-assisted mathematics seminar Heidelberg University, Summer Semester 2025}.
-    \item \href{https://adam.math.hhu.de/#/g/emilyriehl/ReintroductionToProofs}{Reintroduction to Proofs}.
-
-\end{enumerate}
 
 
 
@@ -322,6 +343,8 @@ You can define a discriminant of a quadratic order.
 \end{align}
 
 
+\chapter{Quotients, Orbits and Class groups}
+
 
 \begin{proposition}
     There is a natural bijection 
@@ -330,7 +353,33 @@ You can define a discriminant of a quadratic order.
     \end{align}
 \end{proposition}
 
+
+
+\chapter{Equality}
+
+
+\chapter{Inductive types}
+
+
+
+\chapter{Quotients}
+
+Why Quotients?
+Mathematical constructions are often defined by declaring certain concrete objects to be \emph{equivalent}. For example, if $\Bbbk$ is a field, the projective line $\mathbb{P}(\Bbbk)$ consists of
+\begin{align}
+    [a:b] \in \Bbbk \times \Bbbk : ()
+\end{align}
+
+
+
+
+
+
+
+
 \printindex
+
+
 
 
 

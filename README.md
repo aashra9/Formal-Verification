@@ -1,5 +1,8 @@
 # Autoformalization 2026
 
+[![Lean](https://github.com/aashra9/Autoformalization-2026/actions/workflows/lean.yml/badge.svg)](https://github.com/aashra9/Autoformalization-2026/actions/workflows/lean.yml)
+[![Notes](https://github.com/aashra9/Autoformalization-2026/actions/workflows/notes.yml/badge.svg)](https://github.com/aashra9/Autoformalization-2026/actions/workflows/notes.yml)
+
 Course materials for **Elements of Mathematical Formalization and Auto-Formalization with Lean**, part of the Fields Academy Shared Graduate Course program.
 
 The repository contains Lean 4 lecture code, LaTeX lecture notes, and the PDF slides distributed with the course.
@@ -83,4 +86,8 @@ make check   # build both
 
 ## License
 
-No license has been added yet. Please contact the author before reusing the material.
+- The Lean code (`Lean Code/`) is released under the [MIT License](LICENSE).
+- The lecture notes, slides, and other prose are released under
+  [CC BY 4.0](LICENSE-CC-BY-4.0).
+
+Please attribute the course materials to the authors when reusing them.
