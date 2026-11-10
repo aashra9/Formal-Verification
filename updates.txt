@@ -1,0 +1,33 @@
+Completed the interrupted task in the Autoformalization 2026 repo.
+Docker
+Docker is available and running:
+- docker 29.9.3
+- docker compose 5.7.0
+- docker buildx 0.38.2
+- Colima VM using macOS Virtualization.Framework (aarch64)
+After a reboot, start it with:
+colima start
+CI validation
+Ran the same image and command used by .github/workflows/notes.yml, under linux/amd64 emulation:
+docker run --rm --platform linux/amd64 \
+  -v "$PWD":/repo \
+  -w "/repo/Lecture Notes/Lectures" \
+  --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  ghcr.io/xu-cheng/texlive-alpine:latest \
+  latexmk -pdf -file-line-error -interaction=nonstopmode Lectures.tex
+The first run reproduced a real CI failure:
+course.sty:317: LaTeX Error: Command \c@proposition already defined.
+Cause: the action's TeX Live image now ships amsmath 2026/05/19 v2.18d, which conflicts with thmtools v0.76. The local TeX Live still has amsmath v2.17z, which is why it built locally.
+Fix
+Removed thmtools from Lecture Notes/Files/Style/course.sty. It was not used anywhere in the repo and is the only package triggering the failure. Added a short note explaining the incompatibility.
+Verification
+- Containerized CI build: exit 0, no LaTeX Error
+- Native macOS build: exit 0
+- PDF: 23 pages
+- Text diff against the tracked PDF: only the \today date line differs
+- Remaining toc.* hyperref warnings are pre-existing and non-fatal
+Working tree
+M "Lecture Notes/Files/Style/course.sty"   # CI compatibility fix
+M "Lecture Notes/Lectures/Lectures.pdf"    # pre-existing, untouched
+M "Lecture Notes/Lectures/Lectures.tex"    # pre-existing, untouched
+Nothing was committed or pushed. The local branch is also 7 commits ahead of origin/main, so GitHub CI has not run on those commits yet.
