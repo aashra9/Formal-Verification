@@ -1,34 +1,31 @@
+import Mathlib.Data.Nat.GCD.Basic
 import Mathlib.Data.Nat.Prime.Basic
-open Nat
-open Prime
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
-section
+-- Helper: if 2 divides m^2, then 2 divides m
+lemma two_dvd_of_two_dvd_sq {m : ℕ} (h : 2 ∣ m ^ 2) : 2 ∣ m := by
+  rw [sq, Nat.prime_two.dvd_mul] at h
+  cases h <;> assumption
 
-theorem sqrt_two_irrational {a b : ℕ} (co : gcd a b = 1) :
-    a^2 ≠ 2 * b^2 := by
-  rintro h : a^2 = 2 * b^2
-  have : 2 ∣ a^2 := by
-    simp [h]
-  have : 2 ∣ a :=
-    dvd_of_dvd_pow prime_two this
-  apply Exists.elim this
-  rintro c aeq
-  have : 2 * (2 * c^2) = 2 * b^2 := by
-    simp [Eq.symm h, aeq]
-    simp [pow_succ' _, mul_comm, mul_assoc, mul_left_comm]
-  have : 2 * c^2 = b^2 := by
-    apply mul_left_cancel₀ _ this
-    decide
-  have : 2 ∣ b^2 := by
-    simp [Eq.symm this]
-  have : 2 ∣ b := by
-    exact dvd_of_dvd_pow prime_two this
-  have : 2 ∣ gcd a b := by
-    apply dvd_gcd
-    . assumption
-    . assumption
-  have _ : 2 ∣ (1 : ℕ) := by
-    simp [co] at *
-  contradiction
-
-end
+-- Main theorem: no coprime natural numbers satisfy m^2 = 2 * n^2
+theorem sqrt_two_irrational_nat {m n : ℕ} (h_coprime : m.Coprime n) :
+    m ^ 2 ≠ 2 * n ^ 2 := by
+  intro h_eq
+  -- 1. Show 2 divides m^2, hence 2 divides m
+  have hm2 : 2 ∣ m ^ 2 := ⟨n ^ 2, h_eq⟩
+  have hm : 2 ∣ m := two_dvd_of_two_dvd_sq hm2
+  -- 2. Write m = 2 * k and substitute back to show 2 divides n^2
+  rcases hm with ⟨k, rfl⟩
+  have hn2 : 2 ∣ n ^ 2 := by
+    refine ⟨k ^ 2, ?_⟩
+    linarith [show (2 * k) ^ 2 = 4 * k ^ 2 by ring]
+  -- 3. Therefore 2 divides n
+  have hn : 2 ∣ n :=
+   two_dvd_of_two_dvd_sq hn2
+  -- 4. Contradict coprimality since 2 divides gcd(m, n) = 1
+  have h_gcd : 2 ∣ (2 * k).gcd n :=
+   Nat.dvd_gcd ⟨k, rfl⟩ hn
+  rw [h_coprime] at h_gcd
+  norm_num at h_gcd

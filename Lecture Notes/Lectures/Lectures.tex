@@ -79,13 +79,19 @@ Interesting people to follow: \href{https://www.dpmms.cam.ac.uk/~wtg10/}{Timothy
 \href{https://icarm.io/}{Institute for Computer-Aided Reasoning in Mathematics (ICARM)}.
 
 
-
+\section{Tools}
+\begin{enumerate}
+    \item \url{https://mathathonchallenge.com/}.
+    \item \url{https://1stproof.org/}.
+    \item \href{https://axle.axiommath.ai/}{Axiom Lean Engine}.
+\end{enumerate}
 
 
 \section{References}
 
 \begin{enumerate}
     \item \href{https://lean-lang.org/doc/reference/latest/}{Lean Reference Manual}.
+    \item \href{https://lean-lang.org/theorem_proving_in_lean4/}{Theorem Proving in Lean 4}.
     \item \href{https://lean-lang.org/learn/}{Lean Documentation Overview}.
     \item \href{https://leanprover-community.github.io/mathematics_in_lean/C01_Introduction.html}{Mathematics in Lean}.
     \item \href{https://adam.math.hhu.de/#/g/leanprover-community/nng4}{The Natural Number Game}.
@@ -116,8 +122,17 @@ Some courses:
     \item \href{https://adam.math.hhu.de/#/g/emilyriehl/ReintroductionToProofs}{Reintroduction to Proofs}.
     \item \href{https://iuuk.mff.cuni.cz/~samal/vyuka/2526/Lean/}{Samal}
     \item \href{https://git.olsak.net/mirek/lean-teaching/src/branch/master}{Lean at Charles University}.
-    
+\end{enumerate}
 
+
+\section{Companies}
+
+\begin{enumerate}
+    \item \href{https://www.harmonic.fun/aristotle/}{Harmonic}.
+    \item \href{https://axiommath.ai/}{Axiom Math}.
+    \item \href{https://www.math.inc/}{Math Inc.}.
+    \item \href{https://deepmind.google/}{DeepMind}.
+    \item \href{https://www.deepseek.com/en/}{DeepSeek Prover}.
 \end{enumerate}
 
 \chapter{Introduction}
@@ -292,11 +307,7 @@ Appel--Haken's and Hales's proofs were not universally accepted at the time beca
 \end{enumerate}
 
 
-\url{https://mathathonchallenge.com/}
 
-\url{https://1stproof.org/}
-
-\href{https://axle.axiommath.ai/}{Axiom Lean Engine}
 
 
 A large part of this course involves building AI agents to do mathematical tasks on your behalf. As such, we encourage you to use AI tools to help you understand the material, but we expect you to be familiar with whatever output they produce. Moreover, after you solve any homework assignment, we encourage you to ask AI tools to do it too. From this, we hope you
@@ -306,7 +317,70 @@ A large part of this course involves building AI agents to do mathematical tasks
 \end{enumerate}
 
 
-\section{Resources}
+
+
+
+
+\chapter{Introduction to Lean}
+
+Lean is a programming language and proof assistant. It is an implementation of the Calculus of Inductive Constructions, a type theoretic foundation for mathematics. You can use it to
+\begin{enumerate}
+    \item state almost any mathematical definition or theorem.
+    \item write formal proofs of your theorems.
+    \item check that your proofs are correct.
+\end{enumerate}
+While Lean will not prove all of your theorems for you, it does provide an increasing amount of automation making it easier than ever to use a proof assistant. The easiest way to install Lean is to follow the \href{https://lean-lang.org/install/}{Quickstart Guide}.
+
+
+
+
+
+Here are some semantic characters
+\begin{table}[H]
+\begin{center}
+    \begin{tabular}{||c|l||} \hline \hline 
+        $\rightarrow$ & \verb|\to| \\
+        $\leftrightarrow$ & \verb|\iff| \\
+        $\forall$ & \verb|\forall| \\
+        $\exists$ & \verb|\exists| \\
+        $\mathbb{N}$ & \verb|\N| \\
+        $x_i$ & \verb|x\_i| \\
+        \hline
+    \end{tabular}
+\end{center}
+    \caption{Characters}
+\end{table}
+
+For type checking we use \verb|#check|.
+
+
+
+
+\section{Tactics}
+\begin{table}[H]
+\begin{center}
+    \begin{tabular}{||c|l||} \hline \hline 
+        \texttt{intro} & take a hypothesis or conclusion and introduce it. \\
+        \texttt{rfl} & reduce to a goal that is definitionally equal. \\
+        \texttt{rw} & rewrite using an equality. \\
+        \texttt{exact} & provide a term of the required type. \\
+        \texttt{apply} & apply a theorem or lemma. \\
+        \texttt{cases} & consider all cases of a sum type. \\
+        \texttt{sorry} & placeholder for a proof that is not yet complete. \\
+        \texttt{have} & introduce an intermediate claim. \\
+        \texttt{let} & introduce a local definition. \\
+        \hline
+    \end{tabular}
+\end{center}
+    \caption{Basic tactics}
+\end{table}
+
+
+\section{Programming in Lean}
+Lean is a programming language. People have implemented web servers, robot controllers, etc. code in Lean. But it's intended use is to build proof tools. C, Python, Java are imperative and procedural: Programs describe how to do something
+For loops, sequences of statements, symbol tables. Lean is declarative and functional: Programs define what you want, Computation corresponds to the evaluation of functions, Recursion instead of procedures.
+
+
 
 
 
