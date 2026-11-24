@@ -27,10 +27,13 @@
 *.synctex.gz
 *.synctex(busy)
 *.toc
-Lecture Notes/Lectures/build/
+Lecture-Notes/Lectures/build/
 
 # Editor / tooling scratch directories
 .kilo/
 
 # Ignore a folder anywhere in the repository
 Eric-Klivans-2026/
+PIMS2026/
+CIS-5000/
+CAM2025/

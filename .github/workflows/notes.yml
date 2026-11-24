@@ -4,11 +4,11 @@ on:
   push:
     branches: [main]
     paths:
-      - "Lecture Notes/**"
+      - "Lecture-Notes/**"
       - ".github/workflows/notes.yml"
   pull_request:
     paths:
-      - "Lecture Notes/**"
+      - "Lecture-Notes/**"
       - ".github/workflows/notes.yml"
   workflow_dispatch:
 
@@ -25,11 +25,11 @@ jobs:
       - name: Build the lecture notes
         uses: xu-cheng/latex-action@v4
         with:
-          working_directory: "Lecture Notes/Lectures"
+          working_directory: "Lecture-Notes/Lectures"
           root_file: Lectures.tex
       - name: Upload the PDF
         uses: actions/upload-artifact@v4
         with:
           name: lecture-notes
-          path: "Lecture Notes/Lectures/build/Lectures.pdf"
+          path: "Lecture-Notes/Lectures/build/Lectures.pdf"
           if-no-files-found: error
