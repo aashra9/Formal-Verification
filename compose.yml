@@ -12,14 +12,16 @@ services:
       - opencode_data:/root/.local/share/opencode
 
   kilo:
-    image: node:22-slim
-    working_dir: /workspace
+    build:
+      context: .
+      dockerfile: Dockerfile.kilo
+    image: matroids-kilo:latest
     stdin_open: true
     tty: true
+    working_dir: /workspace
     volumes:
       - .:/workspace
       - kilo_config:/root/.config/kilo
-    entrypoint: ["npx", "-y", "@kilocode/cli"]
 
 volumes:
   opencode_data:
