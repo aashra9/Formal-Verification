@@ -1,6 +1,11 @@
 \documentclass[a4paper, 12pt]{book} 
 
 \usepackage{course}
+\usepackage{dashbox}
+% Define a clean macro for the empty argument placeholder
+\newcommand{\blankarg}{\dbox{\phantom{x}}}
+
+
 
 %--- Fixed head height to satisfy scrlayer-scrpage's minimum.
 \setlength{\headheight}{15pt}
@@ -28,12 +33,12 @@
 \maketitle
 
 These notes collect the background, examples, and discussion from the lectures.
-They are meant to be read alongside the Lean files in \texttt{Lean-Code/}, which
-contain runnable versions of the examples.
+Selected topics have runnable Lean counterparts in \texttt{Lean-Code/}; the
+coverage is deliberately partial and is summarized in \texttt{README.md}.
 
 %--- we would like to hyperlink each item in the contents page
-% \let\hypercontentsline=\contentsline
-% \renewcommand{\contentsline}[4]{\hypertarget{toc.#4}{}\hypercontentsline{#1}{#2}{#3}{#4}}
+\let\hypercontentsline=\contentsline
+\renewcommand{\contentsline}[4]{\hypertarget{toc.#4}{}\hypercontentsline{#1}{#2}{#3}{#4}}
 %--- We print ToC: Table of Contents
 
 % \DeclareFontShape{U}{stmry}{b}{n}{<-> ssub * stmry/m/n}{}
@@ -73,35 +78,37 @@ contain runnable versions of the examples.
 Interesting people to follow: \href{https://www.dpmms.cam.ac.uk/~wtg10/}{Timothy Gowers} (and his \href{https://gowers.wordpress.com/}{blog}), \href{https://leodemoura.github.io/}{Leonardo de Moura}, \href{https://www.ma.imperial.ac.uk/~hmacbeth/}{Heather Macbeth}, \href{https://www.math.ucla.edu/~tao/}{Terence Tao}, \href{https://profiles.imperial.ac.uk/k.buzzard}{Kevin Buzzard}, \href{https://www.andrew.cmu.edu/user/avigad/}{Jeremy Avigad}, \href{https://robertylewis.com/}{Robert Y. Lewis}, \href{https://github.com/b-mehta}{Bhavik Mehta}.
 
 
-\section{Repositories}
+\section{Repositories and collections}
 
 Here are a few useful repositories:
 \begin{enumerate}
-    \item \href{https://github.com/leanprover-community/mathlib}{MathLib}: \todo{insert description}.
+    \item \href{https://github.com/leanprover-community/mathlib}{Mathlib}: the community-maintained library of formalized mathematics for Lean, covering most undergraduate and much graduate mathematics.
     \item \href{https://palomar-registry.org/}{\emph{Palomar}}: a new public registry of machine-checked mathematical results formalized in Lean, launched in August 2026. Initially incubated by Lean FRO and ICARM, Palomar provides a searchable and durable record of formalizations, including the exact statements checked.
     \item \href{https://reservoir.lean-lang.org/}{\emph{Reservoir}}: a collection of Lean projects and resources.
-    \item \href{https://lean-lang.org/eval/}{\emph{Lean Web}}: an online environment for experimenting with Lean.
+    \item \href{https://lean-lang.org/eval/}{\emph{Lean Web playground}}: an online environment for experimenting with Lean.
     \item \href{https://taucetiproject.org/}{Tau Ceti Project}: an AI-friendly Lean library downstream of Mathlib: AI handles implementation and review, while humans write roadmaps and review rubrics.
-    \item \href{https://lean-lang.org/eval/problems/}{Lean Problems}: formalization problems used to evaluate automated provers.
+    \item \href{https://lean-lang.org/eval/problems/}{Lean benchmark problems}: formalization problems used to evaluate automated provers.
     \item \href{https://www.lmfdb.org/}{LMFDB}: the L-functions and Modular Forms Database, a large collection of arithmetic data.
     \item \href{https://www.cslib.io/}{CSLib}: a collection of computer science resources.
+    \item \href{https://github.com/openai/math/tree/main}{OpenAI Math}: a collection of mathematical resources and tools.
 \end{enumerate}
 
 
 
-\section{Institutes}
+\section{Institutes and foundations}
 
-\href{https://icarm.io/}{Institute for Computer-Aided Reasoning in Mathematics (ICARM)}, \href{https://centaur.stanford.edu/}{Centaur}, \href{https://www.sdu.dk/en/form}{Center of Formal Methods and Future Computing}, \href{https://deepmind.google/}{DeepMind}, \href{https://coefficientgiving.org/}{Coefficient Giving}, \href{https://www.renaissancephilanthropy.org/}{Renaissance Philanthropy}, \href{https://aisafety.stanford.edu/}{AI Safety Research} and \href{https://sair.foundation/}{SAIR}.
+\href{https://icarm.io/}{Institute for Computer-Aided Reasoning in Mathematics (ICARM)}, \href{https://centaur.stanford.edu/}{Centaur}, \href{https://www.sdu.dk/en/form}{Center of Formal Methods and Future Computing}, \href{https://coefficientgiving.org/}{Coefficient Giving}, \href{https://www.renaissancephilanthropy.org/}{Renaissance Philanthropy} (also \href{https://www.renaissancephilanthropy.org/ai-for-math-fund-projects}{AI for Math Fund}), \href{https://aisafety.stanford.edu/}{AI Safety Research}, \href{https://infinitudefoundation.net/}{Infinite Foundation}, \href{https://lean-lang.org/fro/}{Formal Reasoning Organization}, \href{https://www.cmu.edu/hoskinson/index.html}{Hoskinson Center of Formal Mathematics} and \href{https://sair.foundation/}{SAIR}.
 
 
-\section{Tools}
+\section{Tools and challenges}
 
-Useful tools and challenges:
 \begin{enumerate}
-    \item \url{https://mathathonchallenge.com/}.
-    \item \url{https://1stproof.org/}.
-    \item \href{https://axle.axiommath.ai/}{Axiom Lean Engine}: \todo{add description}.
-    \item \href{https://verso.lean-lang.org/}{Verso}: \todo{add description}.
+    \item \href{https://mathathonchallenge.com/}{Mathathon Challenge}: a benchmark for evaluating AI systems on competition-style mathematics.
+    \item \href{https://1stproof.org/}{1stProof}: a challenge to produce first proofs of open mathematical conjectures with AI.
+    \item \href{https://axle.axiommath.ai/}{Axiom Lean Engine}: an API and console for checking, extracting, and repairing Lean proofs and declarations.
+    \item \href{https://verso.lean-lang.org/}{Verso}: a system for writing checked, interactive documents, books, and websites whose Lean examples are type-checked during the build.
+    \item \href{https://mistral.ai/news/leanstral/}{Leanstral}: Mistral's open-source Lean 4 coding agent for proof engineering in realistic formal repositories.
+    \item \href{https://huggingface.co/}{Hugging Face}: a platform for sharing and collaborating on machine learning models, including those for natural language processing.
 \end{enumerate}
 
 
@@ -110,22 +117,21 @@ Useful tools and challenges:
 Start with the manuals and tutorials, then use the search tools when looking for a
 specific definition or lemma:
 \begin{enumerate}
-    \item \href{https://lean-lang.org/doc/reference/latest/}{Lean Reference Manual}: \todo{add description}
-    \item \href{https://lean-lang.org/theorem_proving_in_lean4/}{Theorem Proving in Lean 4}:  \todo{add description}.
-    \item \href{https://lean-lang.org/learn/}{Lean Documentation}:  \todo{add description}.
-    \item \href{https://leanprover-community.github.io/mathematics_in_lean/C01_Introduction.html}{Mathematics in Lean}: \todo{add description}.
-    \item \href{https://adam.math.hhu.de/#/g/leanprover-community/nng4}{The Natural Number Game}: \todo{add description}.
-    \item \href{https://leanprover-community.github.io/lean4-metaprogramming-book/main/01_intro.html}{Metaprogramming in Lean 4}: \todo{add description}.
-    \item \href{https://web.stanford.edu/class/cs99/}{Theorem proving in Lean 4}: \todo{add description}.
+    \item \href{https://lean-lang.org/doc/reference/latest/}{Lean Reference Manual}: the comprehensive, precise reference for the Lean language and its tactics.
+    \item \href{https://lean-lang.org/theorem_proving_in_lean4/}{Theorem Proving in Lean 4}: an introduction to dependent type theory and proof construction in Lean using core Lean and its built-in tactics.
+    \item \href{https://lean-lang.org/learn/}{Lean Documentation}: the official portal to installation guides, tutorials, reference material, and Lean tools.
+    \item \href{https://leanprover-community.github.io/mathematics_in_lean}{Mathematics in Lean}: a tactic-based tutorial for formalizing undergraduate mathematics in Mathlib.
+    \item \href{https://adam.math.hhu.de/#/g/leanprover-community/nng4}{The Natural Number Game}: an interactive game that builds arithmetic from Peano's axioms and teaches basic Lean proof techniques.
+    \item \href{https://leanprover-community.github.io/lean4-metaprogramming-book/main/01_intro.html}{Metaprogramming in Lean 4}: a guide to extending Lean itself with new notation, commands, elaborators, and tactics.
 \end{enumerate}
 
 \section{Community and search}
 
 \begin{enumerate}
-    \item \href{https://live.lean-lang.org/}{Lean Web}.
-    \item \href{https://leanprover.zulipchat.com/}{Zulip}.
-    \item \href{https://leansearch.net/}{Lean Search}.
-    \item \href{https://loogle.lean-lang.org/}{Loogle}.
+    \item \href{https://live.lean-lang.org/}{Lean Playground}: an in-browser editor for experimenting with Lean.
+    \item \href{https://leanprover.zulipchat.com/}{Zulip}: the main community chat for Lean questions and announcements.
+    \item \href{https://leansearch.net/}{Lean Search}: natural-language search for Mathlib definitions and theorems.
+    \item \href{https://loogle.lean-lang.org/}{Loogle}: structural search for Lean declarations by name or shape.
 \end{enumerate}
 
 
@@ -135,40 +141,54 @@ specific definition or lemma:
 
 Other courses and lecture notes:
 \begin{enumerate}
-    \item \href{https://klavinslab.org/LeanW26/}{Eric Klavins}. 
-    \item \href{https://klavinslab.org/LeanPIMS26/}{PIMS 2026}.
-    \item \href{https://www.engineering.upenn.edu/~cis5000/current/index.html}{CIS 5000: Software Foundations}.
-    \item \href{https://hrmacbeth.github.io/math2001/}{The Mechanics of Proof}.
-    \item \href{https://web.stanford.edu/class/cs99/}{CS 99: Functional Programming and Theorem Proving in Lean 4.}
-    \item \href{https://matematiflo.github.io/CompAssistedMath2025/}{Computer-assisted mathematics seminar Heidelberg University, Summer Semester 2025}.
-    \item \href{https://adam.math.hhu.de/#/g/emilyriehl/ReintroductionToProofs}{Reintroduction to Proofs}.
-    \item \href{https://iuuk.mff.cuni.cz/~samal/vyuka/2526/Lean/}{Samal's Lean course}.
-    \item \href{https://git.olsak.net/mirek/lean-teaching/src/branch/master}{Lean at Charles University}.
+    \item \href{https://klavinslab.org/LeanW26/}{Eric Klavins}: Klavins's EE 598 course on automated mathematics and Lean-based proofs.
+    \item \href{https://klavinslab.org/LeanPIMS26/}{PIMS 2026}: the PIMS 2026 offering of the same automated-math course using Lean.
+    \item \href{https://www.engineering.upenn.edu/~cis5000/current/index.html}{CIS 5000: Software Foundations}: Penn's course built around interactive Lean textbooks on logic, Hoare logic, and type systems.
+    \item \href{https://hrmacbeth.github.io/math2001/}{The Mechanics of Proof}: Heather Macbeth's proof-writing textbook for early university mathematics, paired with Lean code.
+    \item \href{https://web.stanford.edu/class/cs99/}{CS 99: Functional Programming and Theorem Proving in Lean 4}: Stanford's course on programming and proving in Lean 4.
+    \item \href{https://matematiflo.github.io/CompAssistedMath2025/}{Computer-assisted mathematics seminar Heidelberg University, Summer Semester 2025}: a Heidelberg seminar on formalizing mathematics in Lean with hands-on sessions and student projects.
+    \item \href{https://adam.math.hhu.de/#/g/emilyriehl/ReintroductionToProofs}{Reintroduction to Proofs}: Emily Riehl's Lean game introducing proof writing and dependent type theory through interactive levels.
+    \item \href{https://iuuk.mff.cuni.cz/~samal/vyuka/2526/Lean/}{Samal's Lean course}: Robert Samal's Charles University course on computer-assisted proofs, with lectures, homework, and recordings.
+    \item \href{https://git.olsak.net/mirek/lean-teaching/src/branch/master}{Lean at Charles University}: Mirek Olsak's teaching materials, including exercises and live lecture files.
+    \item \href{https://github.com/madvorak/read-lean}{Read Lean}: a short guide to reading Lean declarations, explaining signatures, implicit arguments, and why proofs can usually be skipped.
+    \item \href{https://lean.functionalanalysismadrid.com/}{Autoformalize your Math}: David Munoz-Lahoz's practical guide to formalizing research mathematics with Lean, Mathlib, and LLMs.
 \end{enumerate}
 
 
-\section{Companies}
+\section{Companies and labs}
 
 \begin{enumerate}
-    \item \href{https://www.harmonic.fun/aristotle/}{Harmonic}.
-    \item \href{https://axiommath.ai/}{Axiom Math}.
-    \item \href{https://www.math.inc/}{Math Inc.}.
-    \item \href{https://deepmind.google/}{DeepMind}.
-    \item \href{https://www.deepseek.com/en/}{DeepSeek}.
-    \item \href{https://www.genproof.com/}{GenProof}.
-
+    \item \href{https://www.harmonic.fun/aristotle/}{Harmonic}: the company behind Aristotle, an AI system that produces Lean proofs for verifying generated code in languages such as Rust, Verilog, and C.
+    \item \href{https://axiommath.ai/}{Axiom Math}: an AI formalization lab behind large Lean formalizations such as the classification of finite simple groups and the Stacks Project; key contributors include \href{https://github.com/kckennylau}{Kenny Lau}.
+    \item \href{https://www.math.inc/}{Math Inc.}: a company building scalable automated verification for software through semantic specifications and proof automation.
+    \item \href{https://deepmind.google/}{DeepMind}: its \href{https://github.com/google-deepmind/formal-conjectures}{Formal Conjectures} project collects open mathematical conjectures for automated provers.
+    \item \href{https://www.deepseek.com/en/}{DeepSeek}: an AI lab developing the DeepSeek models and APIs, including systems for mathematical reasoning.
+    \item \href{https://www.genproof.com/}{GenProof}: a company using formal methods to establish mathematical guarantees of software correctness and to find bugs.
+    \item \href{https://epoch.ai/}{Epoch AI}: a research institute tracking AI progress, including mathematical capabilities and benchmarks such as FrontierMath.
+    \item \href{https://www.axiomatic.ai/}{Axiomatic AI}: a company building verifiable AI for science and engineering, including the OctoInform tools for exploring Lean formalizations.
+    \item \href{https://ai4reason.eu/}{AI4Reason}: a Prague nonprofit research institute for automated reasoning, autoformalization, and trustworthy AI.
+    \item \href{https://www.basis.ai/}{Basis AI}: a research organization building a universal reasoning engine and tackling hard challenge problems.
+    \item \href{https://www.ulam.ai/}{Ulam AI}: a research organization focused on developing AI systems for mathematical reasoning and formal verification.
 \end{enumerate}
 
-\section{Conference}
+\section{Conferences}
 
 \begin{enumerate}
-    \item \href{https://ai4math2026.github.io/}{AI4Math}.   
+    \item \href{https://ai4math2026.github.io/}{AI4Math}: the ICML 2026 workshop on AI for mathematics, covering formal theorem proving, autoformalization, and scientific agents.
+    \item \href{https://www.darpa.mil/research/programs/expmath-exponential-mathematics}{Exponential Mathematics (ExPMath)}: a DARPA program focused on developing mathematical reasoning capabilities for AI systems.
 \end{enumerate}
 
 
-\section{Tools}
+\section{Projects}
 
-\href{https://mistral.ai/news/leanstral/}{Leanstral}
+\href{https://pequalnp.com/}{P=NP}: a live, coordinated AI-agent effort to attack the P versus NP problem in the open.
+
+
+\section{Recent advances}
+
+\begin{enumerate}
+    \item \href{https://octoinform.axiomatic.ai/riemann-atlas}{Riemann Atlas}: a navigable map of the Lean formalization of the Riemann hypothesis and its dependency graph.
+\end{enumerate}
 
 \chapter{Introduction}
 
@@ -240,8 +260,8 @@ on olympiad-style problems such as the IMO and the Putnam competition.
 
 
 
-The talk included a timeline of recent milestones:
-\begin{table}[h]
+The talk included a timeline of recent milestones and reported results:
+\begin{table}[ht]
     \centering
     \small
     \begin{tabularx}{\textwidth}{@{}lX@{}}
@@ -249,11 +269,11 @@ The talk included a timeline of recent milestones:
         2024 & Google DeepMind: AlphaProof, AlphaGeometry \\
         \midrule
         2024 & Epoch AI: FrontierMath targets expert-level problems \\
-        2026 & First Proof: research mathematics benchmark \\
+        2026 & 1stProof: research mathematics benchmark \\
         2026 & OpenAI: model helps solve Erd\H{o}s problem \#1196 \\
-        2026 & Erd\H{o}s unit-distance problem, Jacobian conjecture, OpenAI's ten proofs \\
+        2026 & Reported AI-assisted work on the Erd\H{o}s unit-distance problem and Jacobian conjecture \\
         Aug 2026 & 67.2\% of the zeros of the Riemann zeta function lie on the critical line \\
-        2026 & 2/3 of the zeros of the Riemann zeta function, Navier--Stokes, \ldots \\
+        2026 & Reported AI-assisted work on zeta zeros, Navier--Stokes, and related problems \\
         2026 & Axiom \\
         \bottomrule
     \end{tabularx}
@@ -369,19 +389,66 @@ While Lean will not prove all of your theorems for you, it does provide an incre
 
 
 The following table lists common symbols and how to type them in Lean:
-\begin{table}[H]
+\begin{table}[ht]
 \begin{center}
-    \begin{tabular}{||c|l||} \hline \hline 
+    \small
+    \begin{tabular}{||c|l||} \hline \hline
+        $\leftarrow$ & \verb|\l|, \verb|\gets| \\
         $\rightarrow$ & \verb|\to| \\
         $\leftrightarrow$ & \verb|\iff| \\
         $\forall$ & \verb|\forall| \\
-        $\exists$ & \verb|\exists| \\
-        $\mathbb{N}$ & \verb|\N| \\
-        $x_i$ & \verb|x\_i| \\
+        $\exists$ & \verb|\exists|, \verb|x| \\
+        $\exists !$ & \verb|\ex!| \\
+        $\neg$ & \verb|\not|, \verb|\neg|, \verb|\n| \\
+        $\wedge$ & \verb|\and|, \verb|\wedge| \\
+        $\vee$ & \verb|\or|, \verb|\vee| \\
+        $\vdash$ & \verb|\vdash|, \texttt{|-} \\
+        $\top$ & \verb|\top| \\
+        $\bot$ & \verb|\bot| \\
+        % $\mathbb{N}$ & \verb|\N| \\
+        % $x_i$ & \verb|x\_i| \\
         \hline
     \end{tabular}
 \end{center}
-    \caption{Characters}
+    \caption{Logic and Quantifier Characters}
+\end{table}
+
+
+\begin{table}
+\begin{center}
+\begin{tabular}{||c|c||} \hline \hline
+$\neq$ & \verb|\ne|, \verb|\neq|\\
+$\equiv$ & \verb|\equiv| \\
+$\approx$ & \verb|\approx|, \verb|\~~| \\
+$\sim$ & \verb|\sim|, \verb|~| \\
+$\leq$ & \verb|\leq|, \verb|\le| \\
+$\geq$ & \verb|\geq|, \verb|\ge| \\
+$\ll$ & \verb|\ll| \\
+$\gg$ & \verb|\gg| \\
+$\mid$ & \texttt{|}, \verb|\mid| \\
+$\nmid$ & \verb|\nmid|\\
+\bottomrule
+\end{tabular}
+\end{center}
+\caption{Equality, Relations and Orderings}
+\end{table}
+
+
+\begin{table}[ht]
+    \begin{center}
+        \small
+        \begin{tabular}{||c|c|c||} \toprule
+            Symbol & Meaning & Lean Input \\ \hline
+            $\left< \right>$ & Anonymous constructor brackets & \verb|\< \>| \\
+            $\blacktriangleright$ & Transport / Substitution macro & \verb|t|, \verb|\blacktriangleright| \\
+            $\{ \}$ & Strict implicit binders & \verb|\\{ \\}| \\
+            $\llbracket \rrbracket$ & Semantic / Quotient brackets & \verb|\\[ \\]| \\
+            $\blankarg^{-1}$ & Inverse dashed box & \verb|\-1|, \verb|\inv|\\
+            $\blankarg_1, \blankarg_2, \blankarg_3$ & Subscript digits & \verb|\_1, \_2, \_3| \\
+            $\blankarg^1, \blankarg^2, \blankarg^3$ & Superscript digits & \verb|\^1, \^2, \^3| \\
+            \hline \hline
+        \end{tabular}
+    \end{center}
 \end{table}
 
 For type checking we use \verb|#check|.
@@ -392,21 +459,22 @@ For type checking we use \verb|#check|.
 \section{Tactics}
 
 Some of the tactics used in the lecture files are:
-\begin{table}[H]
+\begin{table}[ht]
 \begin{center}
-    \begin{tabular}{||c|l||} \hline \hline 
+    \small
+    \begin{tabular}{||c|l||} \hline \hline
         \texttt{intro} & take a hypothesis or conclusion and introduce it. \\
         \texttt{rfl} & reduce to a goal that is definitionally equal. \\
-        \texttt{rw} & rewrite using an equality. \\
+        \texttt{rw [h]} & rewrite using an equality \texttt{h}. \\
         \texttt{exact} & provide a term of the required type. \\
         \texttt{apply} & apply a theorem or lemma. \\
         \texttt{cases} & consider all cases of a sum type. \\
         \texttt{sorry} & placeholder for a proof that is not yet complete. \\
         \texttt{have} & introduce an intermediate claim. \\
         \texttt{let} & introduce a local definition. \\
-        \texttt{simp} & simplify the goal using simplification lemmas and hypotheses. \\
-        \texttt{ext} & prove an equality by extensionality, for example of functions or sets. \\
-        \texttt{omega} & solve linear arithmetic goals over natural numbers and integers. \\
+        \texttt{simp} & simplify using simplification lemmas and hypotheses. \\
+        \texttt{ext} & prove equality by extensionality, e.g. functions or sets. \\
+        \texttt{omega} & solve linear arithmetic over naturals and integers. \\
         \hline
     \end{tabular}
 \end{center}
@@ -576,6 +644,7 @@ verification can monitor an AI system while it runs.
 
 
 
+\phantomsection
 \printindex
 
 

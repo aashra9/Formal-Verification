@@ -1,4 +1,6 @@
-import Mathlib
+import Mathlib.Algebra.Group.Basic
+import Mathlib.Data.Bool.Basic
+import Mathlib.Data.Nat.Basic
 
 -- ==========================================
 -- Lecture 5: Type Classes and Algebraic Structure
@@ -45,3 +47,53 @@ theorem add_comm_bit (a b : Bit) : a + b = b + a := by
 
 -- `decide` uses type-class resolution to prove decidable propositions.
 example : (2 : ℕ) + 2 = 4 := by decide
+
+-- ==========================================
+-- Worked examples: instance laws and polymorphism
+-- ==========================================
+
+-- `#synth` shows which instance instance search selects for a class.
+#synth Add Bit
+#synth Mul Bit
+#synth Zero Bit
+#synth One Bit
+
+namespace Lec05Examples
+
+-- 1. A law about a class operation is proved by inspecting the instance.  Here
+--    `0 : Bit` is `⟨false⟩`, and XOR with `false` is the identity.
+theorem bit_add_zero (a : Bit) : a + 0 = a := by
+  rcases a with ⟨v⟩
+  cases v <;> rfl
+
+-- 2. XOR is associative.  Since `Bit` has only two values, case analysis on
+--    every argument gives eight trivial goals; no induction is needed.
+theorem bit_add_assoc (a b c : Bit) : (a + b) + c = a + (b + c) := by
+  rcases a with ⟨va⟩
+  rcases b with ⟨vb⟩
+  rcases c with ⟨vc⟩
+  cases va <;> cases vb <;> cases vc <;> rfl
+
+-- 3. For `Nat`, Mathlib already supplies the `AddCommMonoid` instance, so the
+--    monoid laws come from named theorems (or `simp`) instead of case splits.
+theorem nat_addMonoid_laws (a b c : Nat) :
+    (a + b) + c = a + (b + c) ∧ 0 + a = a ∧ a + 0 = a := by
+  constructor
+  · exact Nat.add_assoc a b c
+  · constructor <;> simp
+
+-- 4. A polymorphic theorem only assumes `[AddCommMonoid α]`; it works for
+--    `Nat`, `ℤ`, `ℚ`, `ℝ`, ... without knowing which type `α` is.  `ac_rfl`
+--    rearranges the sum using associativity and commutativity.
+theorem addTwice_add {α : Type} [AddCommMonoid α] (a b : α) :
+    addTwice (a + b) = addTwice a + addTwice b := by
+  unfold addTwice
+  ac_rfl
+
+-- Exercise: show that XOR cancels itself, i.e. `a + a = 0` for every `Bit`.
+-- This is the key law making `(Bit, XOR)` a group of exponent two.
+theorem bit_add_self (a : Bit) : a + a = 0 := by
+  rcases a with ⟨v⟩
+  cases v <;> rfl
+
+end Lec05Examples

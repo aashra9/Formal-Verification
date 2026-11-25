@@ -18,8 +18,9 @@ services:
     tty: true
     volumes:
       - .:/workspace
-      - ~/.config/kilo:/root/.config/kilo
+      - kilo_config:/root/.config/kilo
     entrypoint: ["npx", "-y", "@kilocode/cli"]
 
 volumes:
   opencode_data:
+  kilo_config:

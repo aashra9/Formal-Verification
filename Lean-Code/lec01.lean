@@ -3,6 +3,7 @@ import Mathlib.Data.Set.Basic
 import Mathlib.Data.Set.Card
 import Mathlib.Data.Finset.Basic
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 import Mathlib.Data.Real.Basic
 
 
@@ -35,7 +36,7 @@ import Mathlib.Data.Real.Basic
 #check ℤ -- integers type (ℤ is a special symbol typed by \Z )
 #check ℚ -- rationals 
 #check ℝ  -- real numbers 
-#check bool
+#check Bool
 #check ∀ x y z n : ℕ, n > 2 → x * y * z ≠ 0 → x^n + y^n ≠ z^n 
 #check rfl  
 
@@ -119,8 +120,8 @@ theorem impl_self (P : Prop) : P → P := by
 -- Proof 3: Working with Conjunction (`And` / `∧`)
 -- Use `cases` to split an `AND` hypothesis, and `constructor` to split an `AND` goal.
 theorem and_swap (P Q : Prop) : P ∧ Q → Q ∧ P := by
-  intro h
-  cases h with
+  intro hypothesis
+  cases hypothesis with
   | intro hP hQ =>
     constructor
     · exact hQ
@@ -152,6 +153,103 @@ variable (p q r s : Prop)
 #check p ↔ q            -- p if and only if q
 #check True
 #check False
+
+
+
+-- ==========================================
+-- Worked examples: definitions, logic, induction, and rewriting
+-- ==========================================
+
+namespace Lec01Examples
+
+/-
+  1. Definitions compute.  A `def` unfolds during evaluation (`#eval`) and
+     during definitional equality checks (`rfl`), so `double 7 = 14` needs
+     no theorem: both sides reduce to the same numeral.
+-/
+def double (n : ℕ) : ℕ := n + n
+
+#eval double 7         -- Evaluates to 14
+
+example : double 7 = 14 := by rfl
+
+example (n : ℕ) : double n = n + n := by rfl
+
+/-
+  2. Propositions and connectives.  Build `∧` with `constructor` (or the
+     pair syntax `⟨..., ...⟩`), build `∨` with `Or.inl`/`Or.inr`, and take
+     them apart with `rcases`.  An `↔` proof has two directions.
+-/
+example (P Q : Prop) (h : P ∧ Q) : Q ∧ P := by
+  rcases h with ⟨hP, hQ⟩
+  exact ⟨hQ, hP⟩
+
+example (P Q : Prop) : P ∨ Q → Q ∨ P := by
+  intro h
+  rcases h with hP | hQ
+  · exact Or.inr hP
+  · exact Or.inl hQ
+
+example (P : Prop) : ¬ (P ∧ ¬ P) := by
+  intro h
+  exact h.2 h.1
+
+example (P Q : Prop) : (P ∧ Q) ↔ (Q ∧ P) := by
+  constructor
+  · intro h
+    rcases h with ⟨hP, hQ⟩
+    exact ⟨hQ, hP⟩
+  · intro h
+    rcases h with ⟨hQ, hP⟩
+    exact ⟨hP, hQ⟩
+
+/-
+  3. Induction.  `induction n with` creates a base case (`zero`) and a step
+     case (`succ n ih`), where `ih` is exactly the claim for `n`.  We prove
+     the sum formula `2 * (1 + ... + n) = n * (n + 1)` without division.
+-/
+def sumTo : ℕ → ℕ
+  | 0 => 0
+  | n + 1 => sumTo n + (n + 1)
+
+#eval sumTo 10         -- Evaluates to 55
+
+example (n : ℕ) : 2 * sumTo n = n * (n + 1) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      rw [sumTo]
+      calc
+        2 * (sumTo n + (n + 1)) = 2 * sumTo n + 2 * (n + 1) := by ring
+        _ = n * (n + 1) + 2 * (n + 1) := by rw [ih]
+        _ = (n + 1) * ((n + 1) + 1) := by ring
+
+/-
+  4. Rewriting and `calc`.  `rw [h]` replaces the left side of `h` by the
+     right side; `← h` goes the other way.  A `calc` chain records each
+     equality separately so the proof reads like a hand calculation.
+-/
+example (a b c : ℕ) : (a + b) + c = a + (b + c) := by
+  calc
+    (a + b) + c = a + (b + c) := by rw [Nat.add_assoc]
+
+example (n m : ℕ) (h : n = m) : double n = double m := by
+  rw [h]
+
+example (n : ℕ) : sumTo (n + 1) = sumTo n + (n + 1) := by
+  rw [sumTo]
+
+/-
+  Exercise: prove `double (m + n) = double m + double n`.
+  Hint: unfold `double`, then let `ring` normalise both sides.
+
+  Worked solution:
+-/
+example (m n : ℕ) : double (m + n) = double m + double n := by
+  unfold double
+  ring
+
+end Lec01Examples
 
 
 

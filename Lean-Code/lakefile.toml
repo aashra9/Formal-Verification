@@ -3,7 +3,7 @@ defaultTargets = ["LeanCode"]
 
 [[lean_lib]]
 name = "LeanCode"
-globs = ["lec01", "lec02", "lec03", "lec04", "lec05", "lec06", "lec07", "lec08", "lec09", "lec10"]
+globs = ["lec01", "lec02", "lec03", "lec04", "lec05", "lec06", "lec07", "lec08", "lec09", "lec10", "groups", "finitematroid", "finitematroid2", "finitematroid3"]
 
 [[require]]
 name = "mathlib"
