@@ -1,0 +1,29 @@
+[tasks]
+bmc_buggy
+prove_fixed
+cover_fixed
+
+[options]
+bmc_buggy: mode bmc
+bmc_buggy: depth 12
+prove_fixed: mode prove
+prove_fixed: depth 8
+cover_fixed: mode cover
+cover_fixed: depth 12
+
+[engines]
+smtbmc z3
+
+[script]
+bmc_buggy: read_verilog -sv -formal -DDUT=counter_buggy counter_buggy.sv
+bmc_buggy: read_verilog -sv -formal -DDUT=counter_buggy counter_props.sv
+prove_fixed: read_verilog -sv -formal -DDUT=counter_fixed counter_fixed.sv
+prove_fixed: read_verilog -sv -formal -DDUT=counter_fixed counter_props.sv
+cover_fixed: read_verilog -sv -formal -DDUT=counter_fixed counter_fixed.sv
+cover_fixed: read_verilog -sv -formal -DDUT=counter_fixed counter_props.sv
+prep -top counter_props
+
+[files]
+../rtl/counter_buggy.sv
+../rtl/counter_fixed.sv
+counter_props.sv

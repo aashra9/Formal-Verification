@@ -1,0 +1,97 @@
+\chapter{Bounded checking, induction, and strengthening}
+
+\section{Bounded model checking}
+Given a bound \(k\), BMC asks whether a bad state is reachable in at most \(k\)
+steps:
+\[
+  \mathrm{BMC}(M,P,k) := \mathrm{Init}(s_0)\land \bigwedge_{i=0}^{k-1} T(s_i,s_{i+1})
+  \land \bigvee_{i=0}^{k} \lnot P(s_i).
+\]
+If this formula is satisfiable, the model checker returns a counterexample.
+If it is unsatisfiable, there is no violation within depth \(k\).
+
+\begin{proposition}[BMC soundness for bugs]
+If \(\mathrm{BMC}(M,P,k)\) is satisfiable, then \(P\) is not an invariant of \(M\).
+\end{proposition}
+
+\begin{proposition}[BMC incompleteness for proofs]
+If \(\mathrm{BMC}(M,P,k)\) is unsatisfiable, \(P\) may still fail at some depth \(>k\).
+\end{proposition}
+
+This is why BMC is an excellent bug-finding tool and a weak proof method unless
+combined with a completeness threshold (not used in these notes).
+
+\section{1-induction}
+The 1-step inductive proof attempts to prove:
+\[
+  \mathrm{Init}(s) \Rightarrow P(s), \qquad P(s)\land T(s,s') \Rightarrow P(s').
+\]
+If both hold, then by mathematical induction over trace length every reachable
+state satisfies \(P\).
+
+\begin{proof}[Proof sketch]
+Base case: \(s_0\in\mathrm{Init}\), so \(P(s_0)\).  Inductive step: assume
+\(P(s_i)\) and \((s_i,s_{i+1})\in T\), therefore \(P(s_{i+1})\).  Hence every
+finite prefix has \(P(s_i)\), and all reachable states satisfy \(P\).
+\end{proof}
+
+\section{Why 1-induction fails}
+A property can be true on reachable states but not 1-inductive.  The reason is
+that the inductive step quantifies over \emph{all} states \(s\) satisfying
+\(P(s)\), including unreachable ones.
+
+Example pattern:
+\begin{itemize}
+  \item \(P\): ``counter is never 7''.
+  \item Reachable states: \(0,\ldots,6\).
+  \item An unreachable bad predecessor: state \(6\) with an inconsistent internal flag.
+  \item The step \(P(s)\land T(s,s')\Rightarrow P(s')\) can fail from an unreachable \(s\).
+\end{itemize}
+
+This is not a design bug; it is a weak invariant.  The fix is to strengthen
+\(P\) to \(P \land I\), where \(I\) excludes unreachable junk states.
+
+\section{\(k\)-induction}
+\(k\)-induction generalizes the inductive step.  A common form is:
+\[
+  \mathrm{Init}(s_0)\land \bigwedge_{i=0}^{j-1}T(s_i,s_{i+1}) \Rightarrow P(s_j)
+  \quad \text{for } j<k,
+\]
+\[
+  \left(\bigwedge_{i=0}^{k-1} (P(s_i)\land T(s_i,s_{i+1}))\right) \Rightarrow P(s_k).
+\]
+It uses a \(k\)-step history as the induction hypothesis.  In SymbiYosys,
+\texttt{prove} mode with depth \(k\) gives the solver this unrolling context.
+
+Practical rule:
+\begin{itemize}
+  \item use \texttt{bmc} to find real bugs quickly;
+  \item use \texttt{prove} with small depth for inductive properties;
+  \item if \texttt{prove} fails, inspect the CEX: is it a real reachable bug, or an unreachable induction-state?
+  \item strengthen invariants before blindly increasing depth.
+\end{itemize}
+
+\section{When induction is hard: PDR}
+If the strengthened invariant is not obvious, a property-directed reachability
+(PDR) engine can construct it automatically.  In this repository the case-study
+\texttt{prove} tasks use \texttt{abc pdr}, while the mini examples keep
+\texttt{smtbmc} so the induction failure is visible.  PDR is a safety-only
+algorithm: it proves that a bad state is unreachable, but it does not prove
+liveness.
+
+\section{Strengthening invariants}
+Suppose the target property is \(P\).  A strengthening invariant is \(I\) such
+that \(P\land I\) is inductive:
+\[
+  \mathrm{Init}\Rightarrow P\land I,
+  \qquad (P\land I\land T) \Rightarrow (P'\land I').
+\]
+Useful invariants in this repository's examples are:
+\begin{itemize}
+  \item \textbf{Skid buffer:} $\lnot \mathit{skid\_valid} \lor \mathit{out\_valid}$; ready means no skid.
+  \item \textbf{FIFO:} count bounds, pointer range, empty/full flag equivalence, count-step relation.
+  \item \textbf{Arbiter:} busy iff some grant, grant implies request, state encoding consistency.
+\end{itemize}
+
+Strengthening is not decoration; it is the mathematical explanation of why the
+state machine cannot reach the bad case.

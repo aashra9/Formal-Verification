@@ -1,0 +1,53 @@
+\chapter{Mini theory examples in code}
+
+This chapter connects the theory to small executable examples in \codepath{code/}.
+
+\section{00: a smoke test}
+\codepath{code/00_intro_assert/} proves a simple load-register contract:
+\begin{lstlisting}[language=SystemVerilog]
+a_load_captures: assert (q == $past(in_data));  // in the clocked block
+\end{lstlisting}
+The point is not the register; it is the workflow: DUT, properties, Sby task.
+
+\section{01: invariant and counterexample}
+\codepath{code/01_counter_invariant/} contains two counters and one property
+\(P(c) := c \le 6\).
+
+Buggy transition:
+\begin{lstlisting}[language=SystemVerilog]
+if (count == 3'd7) count <= 3'd0;
+else count <= count + 3'd1;
+\end{lstlisting}
+This allows \(6 \to 7\), violating \(P\).  BMC returns a short CEX.  The fixed
+design wraps at 6.
+
+Theory lesson: a safety bug is a reachable bad state.  BMC is the right first
+tool because it gives a concrete trace.
+
+\section{02: induction strengthening}
+\codepath{code/02_induction_strengthening/} uses a tiny handshake FSM.
+The buggy version asserts both \texttt{req} and \texttt{gnt} in the same state.
+The good version separates them.
+
+The key lesson is not only the bug; it is proof shape.  A property \(P\) may be
+true on reachable states but non-inductive.  Strengthening invariants such as
+``busy means req or gnt'' or state/output consistency restrict unreachable
+induction states.
+
+\section{03: vacuity demo}
+\codepath{code/03_vacuity_demo/} shows a bad assumption:
+\begin{lstlisting}[language=SystemVerilog]
+assume (!en);  // blocks all counter increments
+\end{lstlisting}
+The assertion \texttt{count != 3'd7} passes, but only because the assumption
+prevents the design from making any progress.  The cover \texttt{count == 3'd6}
+is a sanity witness: it should be reachable, so a blocked/unreachable cover
+signals an overconstrained environment.
+
+Theory lesson: proving \(A \Rightarrow P\) is useless when \(A\) excludes the
+behaviors you care about.  Covers and assumption review are mandatory.
+
+\section{Suggested exercise}
+Take \codepath{code/01_counter_invariant/} and change the property to
+\texttt{count != 3'd5}.  Predict the BMC depth needed before running.  Then
+prove the fixed design and explain why 1-induction is enough.

@@ -1,0 +1,43 @@
+name: Formal
+
+on:
+  push:
+    paths:
+      - "code/**"
+      - "scripts/**"
+      - "Makefile"
+      - ".github/workflows/formal.yml"
+  pull_request:
+    paths:
+      - "code/**"
+      - "scripts/**"
+      - "Makefile"
+      - ".github/workflows/formal.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  formal:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/yosyshq/oss-cad-suite-build:2024-05-01
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run formal proofs
+        run: make formal
+
+      - name: Upload Sby artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sby-artifacts
+          path: |
+            code/**/_sby/**
+            code/**/*_bmc*/**
+            code/**/*_prove*/**
+            code/**/*_cover*/**
+            code/**/*.log
+          if-no-files-found: ignore

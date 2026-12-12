@@ -1,0 +1,64 @@
+\chapter{Introduction}
+
+\section{Why formal verification}
+A simulation checks behaviors that a testbench happens to stimulate.  A
+formal proof checks \emph{all} behaviors allowed by a mathematical model.
+For small control/protocol blocks, formal verification is especially
+effective because the state space is finite but the corner cases are
+combinatorially easy to miss: a FIFO boundary, a stalled handshake, or an
+arbiter transition under simultaneous requests.
+
+The workflow in this repository is deliberately narrow:
+\begin{itemize}
+  \item design a small synchronous block in SystemVerilog;
+  \item state its contract as assumptions, assertions, and covers;
+  \item check it with Yosys/\texttt{sby};
+  \item record the claim and evidence.
+\end{itemize}
+
+\section{The formal claim}
+Every result should be read as a precise claim of the form
+\[
+  (M, \mathrm{Init}, T) \models (A \Rightarrow P),
+\]
+where \(M\) is the RTL model, \(\mathrm{Init}\) is its reset/initial condition,
+\(T\) is its transition relation, \(A\) is the environment assumption, and
+\(P\) is the safety property.  A cover is a different claim:
+\[
+  \exists \tau : \tau \models A \land C,
+\]
+meaning some assumption-consistent trace reaches scenario \(C\).
+
+\begin{table}[h]
+\centering
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.23\textwidth}p{0.33\textwidth}p{0.34\textwidth}}
+\toprule
+Artifact & Mathematical role & Repository location \\
+\midrule
+DUT & \(M,\mathrm{Init},T\) implementation & \codepath{code/*/rtl/*.sv} \\
+Property harness & \(A,P,C\) & \codepath{code/*/formal/*\_props.sv} \\
+Sby file & proof task/engine/depth & \codepath{code/*/formal/*.sby} \\
+Verification plan & claim + evidence & \codepath{docs/verification-plan.md} \\
+\bottomrule
+\end{tabular}
+\caption{From a formal claim to repository artifacts.}
+\end{table}
+
+\section{Safety focus}
+The examples are safety-oriented.  A safety property states that no bad state
+is reachable: no overflow, no double grant, no dropped/duplicated visible
+data, no protocol-state corruption.  Liveness (``something good eventually
+happens'') is discussed only as a limitation/extension; it needs fairness
+assumptions and is not the main proof target here.
+
+\section{Separation of concerns}
+The repository keeps SystemVerilog and Yosys roles separate:
+\begin{itemize}
+  \item \textbf{SystemVerilog RTL} defines the DUT.
+  \item \textbf{SystemVerilog formal harness} defines properties.
+  \item \textbf{Sby} defines how the model checker runs.
+  \item \textbf{Makefile/scripts} define the command interface.
+\end{itemize}
+This separation makes proofs auditable: a reader can see whether a behavior is
+required by the DUT, assumed by the environment, asserted as an obligation, or
+merely configured as a tool run.

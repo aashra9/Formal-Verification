@@ -1,0 +1,21 @@
+[tasks]
+prove_vacuous_demo
+cover_blocked_demo
+
+[options]
+prove_vacuous_demo: mode prove
+prove_vacuous_demo: depth 8
+cover_blocked_demo: mode cover
+cover_blocked_demo: depth 12
+
+[engines]
+smtbmc z3
+
+[script]
+read_verilog -sv -formal bad_counter.sv
+read_verilog -sv -formal bad_counter_props.sv
+prep -top bad_counter_props
+
+[files]
+../rtl/bad_counter.sv
+bad_counter_props.sv

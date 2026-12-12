@@ -1,0 +1,25 @@
+[tasks]
+bmc
+prove
+cover
+
+[options]
+bmc: mode bmc
+bmc: depth 16
+prove: mode prove
+cover: mode cover
+cover: depth 16
+
+[engines]
+bmc: smtbmc z3
+cover: smtbmc z3
+prove: abc pdr
+
+[script]
+read_verilog -sv -formal req_ack_arbiter.sv
+read_verilog -sv -formal req_ack_arbiter_props.sv
+prep -top req_ack_arbiter_props
+
+[files]
+../rtl/req_ack_arbiter.sv
+req_ack_arbiter_props.sv

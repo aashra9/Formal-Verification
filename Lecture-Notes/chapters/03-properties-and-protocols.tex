@@ -1,0 +1,103 @@
+\chapter{Properties, assumptions, and SystemVerilog encoding}
+
+\section{From mathematics to SVA}
+The mathematical proof obligation is separated into three kinds of formulas.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.18\textwidth}p{0.32\textwidth}p{0.38\textwidth}}
+\toprule
+Role & Math & SystemVerilog/Sby \\
+\midrule
+Assumption & restrict traces: \(A(\tau)\) & \texttt{assume property (...)} or immediate \texttt{assume} \\
+Assertion & proof goal: \(A \Rightarrow P\) & \texttt{assert property (...)} / immediate \texttt{assert} \\
+Cover & witness: \(\exists \tau. A(\tau)\land C(\tau)\) & \texttt{cover property (...)} \\
+\bottomrule
+\end{tabular}
+\caption{The assert/assume/cover triad.}
+\end{table}
+
+A proof is only meaningful in this triad.  Assertions alone may be false;
+assumptions alone may hide failures; covers show that the constrained model
+still admits interesting behavior.
+
+\section{Concurrent property syntax}
+The examples in this section use clocked concurrent properties:
+\begin{lstlisting}[language=SystemVerilog]
+a_stable: assert property (@(posedge clk) disable iff (!rst_n)
+  (out_valid && !out_ready) |=> (out_valid && $stable(out_data))
+);
+\end{lstlisting}
+The runnable harnesses in \codepath{code/} use the equivalent immediate
+assertions inside a clocked block, because the default Yosys frontend
+(\texttt{read\_verilog -sv -formal}) does not support full concurrent SVA;
+\texttt{read\_slang} is needed for \texttt{assert property}.
+
+Its components have precise roles:
+\begin{itemize}
+  \item \texttt{@(posedge clk)} samples on each rising clock edge.
+  \item \texttt{disable iff (!rst\_n)} ignores cycles where reset is active.
+  \item \texttt{|=>} is implication over one cycle: the consequent is checked in the next sampled cycle.
+  \item \texttt{\$stable(x)} means \(x\) has the same value as in the previous sampled cycle.
+  \item \texttt{\$past(x)} refers to the previous sampled value of \(x\).
+\end{itemize}
+
+Semantically, a property \(p \mid\!\Rightarrow q\) means: whenever cycle \(i\)
+satisfies \(p\), cycle \(i+1\) must satisfy \(q\).  Care is needed in the first
+cycle after reset because \texttt{\$past} may be undefined; \texttt{disable iff}
+and explicit reset assumptions are the usual guard.
+
+\section{Immediate assertions}
+Immediate assertions are useful for reset-state checks:
+\begin{lstlisting}[language=SystemVerilog]
+always_ff @(posedge clk) begin
+  if (!rst_n)
+    a_reset: assert (!out_valid && !busy);
+end
+\end{lstlisting}
+This corresponds to an initial-state obligation \(s\in\mathrm{Init} \Rightarrow P(s)\).
+
+\section{Assumptions as protocol contracts}
+An assumption is not a fact about the DUT; it is a constraint on the environment.
+For a ready/valid producer, a standard contract is:
+\begin{lstlisting}[language=SystemVerilog]
+if ($past(rst_n) && $past(in_valid && !in_ready)) begin
+  assume (in_valid);
+  assume ($stable(in_data));
+end
+\end{lstlisting}
+Mathematically this restricts traces to those where a stalled transfer keeps its
+valid and payload stable.  Without this assumption, a counterexample may blame
+the DUT for an illegal input sequence.
+
+\section{Vacuity}
+An assumption set \(A\) is \emph{vacuous} for a property if it rules out all
+behaviors relevant to the property.  Extreme case:
+\[
+  \mathsf{false} \Rightarrow P
+\]
+is logically true.  In hardware this appears as contradictory assumptions,
+impossible reset sequences, or assumptions that force inputs to idle forever.
+
+The demo \codepath{code/03_vacuity_demo/} makes this concrete:
+\begin{lstlisting}[language=SystemVerilog]
+assume (count != 3'd7);       // bad assumption
+a_not_7: assert property (@(posedge clk) disable iff (!rst_n) count != 3'd7);
+\end{lstlisting}
+The assertion can pass because the bad state is assumed away.  The defense is:
+\begin{itemize}
+  \item review assumptions as interface contracts;
+  \item never assume DUT outputs;
+  \item add covers for scenarios that must remain reachable.
+\end{itemize}
+
+\section{Covers as existential obligations}
+A cover
+\begin{lstlisting}[language=SystemVerilog]
+c_stall: cover property (@(posedge clk) disable iff (!rst_n)
+  in_valid && in_ready && out_valid && !out_ready
+);
+\end{lstlisting}
+asks the solver for a witness trace.  It does not prove safety.  It proves that
+the model and assumptions still permit a meaningful scenario.  Good cover sets
+include at least one normal-case and one stress-case behavior per protocol.

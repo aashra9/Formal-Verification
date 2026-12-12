@@ -1,0 +1,29 @@
+[tasks]
+bmc_buggy
+prove_good
+cover_good
+
+[options]
+bmc_buggy: mode bmc
+bmc_buggy: depth 10
+prove_good: mode prove
+prove_good: depth 8
+cover_good: mode cover
+cover_good: depth 10
+
+[engines]
+smtbmc z3
+
+[script]
+bmc_buggy: read_verilog -sv -formal -DDUT=handshake_fsm_buggy handshake_fsm_buggy.sv
+bmc_buggy: read_verilog -sv -formal -DDUT=handshake_fsm_buggy handshake_props.sv
+prove_good: read_verilog -sv -formal -DDUT=handshake_fsm_good handshake_fsm_good.sv
+prove_good: read_verilog -sv -formal -DDUT=handshake_fsm_good handshake_props.sv
+cover_good: read_verilog -sv -formal -DDUT=handshake_fsm_good handshake_fsm_good.sv
+cover_good: read_verilog -sv -formal -DDUT=handshake_fsm_good handshake_props.sv
+prep -top handshake_props
+
+[files]
+../rtl/handshake_fsm_buggy.sv
+../rtl/handshake_fsm_good.sv
+handshake_props.sv

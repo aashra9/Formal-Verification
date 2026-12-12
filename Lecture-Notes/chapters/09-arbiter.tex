@@ -1,0 +1,59 @@
+\chapter{Case study: req/gnt/ack fixed-priority arbiter}
+
+\section{Problem}
+Example \codepath{code/06_req_ack_arbiter/} models a two-client arbiter.
+Requests are \texttt{req0/req1}; grants are \texttt{gnt0/gnt1}; \texttt{ack}
+ends the active grant.  The design is a small FSM.
+
+\section{FSM model}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[>=Latex,node distance=24mm,state/.style={circle,draw,minimum size=12mm}]
+  \node[state] (idle) {IDLE};
+  \node[state,above right=of idle] (g0) {GNT0};
+  \node[state,below right=of idle] (g1) {GNT1};
+  \draw[->] (idle) edge[bend left=10] node[above] {req0} (g0);
+  \draw[->] (idle) edge[bend right=10] node[below] {!req0 \& req1} (g1);
+  \draw[->] (g0) edge[bend left=10] node[above] {ack} (idle);
+  \draw[->] (g1) edge[bend right=10] node[below] {ack} (idle);
+  \draw[->] (g0) edge[loop above] node {!ack} ();
+  \draw[->] (g1) edge[loop below] node {!ack} ();
+  \draw[->] (idle) edge[loop left] node {!req0\&!req1} ();
+\end{tikzpicture}
+\caption{Fixed-priority arbiter FSM.}
+\end{figure}
+
+\section{Protocol contract}
+The harness assumes:
+\begin{itemize}
+  \item no \texttt{ack} unless a grant was outstanding;
+  \item while granted and not acknowledged, the granted request remains asserted.
+\end{itemize}
+This contract means \texttt{ack} is a completion signal for the active grant,
+and a client cannot withdraw a request mid-handshake.
+
+\section{Safety properties}
+The proof obligations are:
+\begin{align*}
+  &\lnot (gnt0 \land gnt1) && \text{(mutual exclusion)}\\
+  &gnt0 \Rightarrow req0,\quad gnt1 \Rightarrow req1 && \text{(legitimacy)}\\
+  &(gnt0 \land \lnot ack) \Rightarrow gnt0' && \text{(stability)}\\
+  &((gnt0\lor gnt1)\land ack) \Rightarrow (\lnot gnt0' \land \lnot gnt1') && \text{(completion)}\\
+  &(\lnot busy \land req0) \Rightarrow gnt0' && \text{(priority)}
+\end{align*}
+
+In SVA:
+\begin{lstlisting}[language=SystemVerilog]
+a_mutex: assert property (@(posedge clk) disable iff (!rst_n) !(gnt0 && gnt1));
+a_grant_stable_until_ack: assert property (@(posedge clk) disable iff (!rst_n)
+  (gnt0 && !ack) |=> gnt0);
+\end{lstlisting}
+
+\section{Fairness and limitation}
+The fixed-priority policy is safe but not fair: a continuously requesting client 0
+can starve client 1.  The repository proves safety, not starvation freedom.
+A liveness claim would need fairness assumptions and a different property style.
+
+\section{Covers}
+Covers witness single grants, contention, back-to-back grants, and a held grant.
+They confirm the protocol is realizable under the assumptions.

@@ -1,2 +1,10 @@
-**
-!Dockerfile
+.git
+.github
+**/.DS_Store
+**/_sby
+**/*_bmc
+**/*_prove
+**/*_cover
+**/*.vcd
+**/*.fst
+**/*.log

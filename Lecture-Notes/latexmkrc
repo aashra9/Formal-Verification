@@ -1,0 +1,7 @@
+$pdf_mode = 1;
+$out_dir = 'build';
+$aux_dir = 'build';
+
+ensure_path('TEXINPUTS', './Files/Style//');
+ensure_path('BIBINPUTS', './Files/Bibliography//');
+ensure_path('BIBINPUTS', '../Files/Bibliography//');
