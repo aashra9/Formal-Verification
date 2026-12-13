@@ -20,7 +20,8 @@ code/**/formal/*.sby_*
 *.gtkw
 
 # Editor / tooling
-.vscode/
+.vscode/*
+!.vscode/settings.json
 .idea/
 .kilo/
 

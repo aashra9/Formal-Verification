@@ -1,0 +1,943 @@
+\documentclass[a4paper, 12pt]{book} 
+
+\usepackage{course}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+
+\lstdefinelanguage{SystemVerilog}{
+  morekeywords={module,endmodule,parameter,int,unsigned,input,output,logic,assign,always_ff,always_comb,posedge,negedge,if,else,begin,end,unique,case,endcase,default,typedef,enum,localparam,disable,iff,property,endproperty,assert,assume,cover,initial},
+  sensitive=true,
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]",
+}
+\lstset{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{gray!70!black},
+  columns=fullflexible,
+  frame=single,
+  breaklines=true,
+  showstringspaces=false,
+  tabsize=2
+}
+
+\newcommand{\codepath}[1]{\path{#1}}
+
+\title{Formal Verification in Chip Design}
+\author{Ahmed U. Ashraf}
+\date{\today}
+\subtitle{Protocols and Properties with SystemVerilog and Yosys}
+
+\begin{document}
+
+\maketitle
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+These notes develop a theory-heavy introduction to formal verification for
+small synchronous hardware designs, with executable examples in
+SystemVerilog and SymbiYosys.  The central object is a transition system
+\(M=(S,\mathrm{Init},T)\); the central question is whether every reachable
+trace of a design model satisfies a safety property under stated environment
+assumptions.
+
+The mathematical core covers traces, reachable states, invariants, bounded
+model checking, 1-induction, \(k\)-induction, strengthening invariants,
+assumptions, and vacuity.  The practical core shows how these notions are
+encoded as SystemVerilog \texttt{assert}/\texttt{assume}/\texttt{cover}
+properties and checked with Yosys/\texttt{sby}.  Every concept is tied to a
+runnable example in \codepath{code/}.
+
+\chapter*{How to read these notes}
+\addcontentsline{toc}{chapter}{How to read these notes}
+Read Part~I when you want the proof obligations and semantics.  Read Part~II
+when you want to run and modify the examples.  The intended workflow is:
+state a claim mathematically, encode it as properties, run \texttt{bmc} for
+counterexamples, run \texttt{prove} for induction, and run \texttt{cover} to
+avoid vacuity.
+
+\begin{center}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.30\textwidth}p{0.60\textwidth}}
+\toprule
+Artifact & Role \\
+\midrule
+\codepath{code/*/rtl/} & Synthesizable DUT (model implementation). \\
+\codepath{code/*/formal/*\_props.sv} & Properties: assumptions, assertions, covers. \\
+\codepath{code/*/formal/*.sby} & Yosys/Sby orchestration: mode, depth, engine, files. \\
+\codepath{docs/verification-plan.md} & Human verification contract and evidence record. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\let\hypercontentsline=\contentsline
+\renewcommand{\contentsline}[4]{\hypertarget{toc.#4}{}\hypercontentsline{#1}{#2}{#3}{#4}}
+\tableofcontents\label{toc}
+
+\part{Foundations}
+\chapter{Introduction}
+
+\section{Why formal verification}
+A simulation checks behaviors that a testbench happens to stimulate.  A
+formal proof checks \emph{all} behaviors allowed by a mathematical model.
+For small control/protocol blocks, formal verification is especially
+effective because the state space is finite but the corner cases are
+combinatorially easy to miss: a FIFO boundary, a stalled handshake, or an
+arbiter transition under simultaneous requests.
+
+The workflow in this repository is deliberately narrow:
+\begin{itemize}
+  \item design a small synchronous block in SystemVerilog;
+  \item state its contract as assumptions, assertions, and covers;
+  \item check it with Yosys/\texttt{sby};
+  \item record the claim and evidence.
+\end{itemize}
+
+\section{The formal claim}
+Every result should be read as a precise claim of the form
+\[
+  (M, \mathrm{Init}, T) \models (A \Rightarrow P),
+\]
+where \(M\) is the RTL model, \(\mathrm{Init}\) is its reset/initial condition,
+\(T\) is its transition relation, \(A\) is the environment assumption, and
+\(P\) is the safety property.  A cover is a different claim:
+\[
+  \exists \tau : \tau \models A \land C,
+\]
+meaning some assumption-consistent trace reaches scenario \(C\).
+
+\begin{table}[h]
+\centering
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.23\textwidth}p{0.33\textwidth}p{0.34\textwidth}}
+\toprule
+Artifact & Mathematical role & Repository location \\
+\midrule
+DUT & \(M,\mathrm{Init},T\) implementation & \codepath{code/*/rtl/*.sv} \\
+Property harness & \(A,P,C\) & \codepath{code/*/formal/*\_props.sv} \\
+Sby file & proof task/engine/depth & \codepath{code/*/formal/*.sby} \\
+Verification plan & claim + evidence & \codepath{docs/verification-plan.md} \\
+\bottomrule
+\end{tabular}
+\caption{From a formal claim to repository artifacts.}
+\end{table}
+
+\section{Safety focus}
+The examples are safety-oriented.  A safety property states that no bad state
+is reachable: no overflow, no double grant, no dropped/duplicated visible
+data, no protocol-state corruption.  Liveness (``something good eventually
+happens'') is discussed only as a limitation/extension; it needs fairness
+assumptions and is not the main proof target here.
+
+\section{Separation of concerns}
+The repository keeps SystemVerilog and Yosys roles separate:
+\begin{itemize}
+  \item \textbf{SystemVerilog RTL} defines the DUT.
+  \item \textbf{SystemVerilog formal harness} defines properties.
+  \item \textbf{Sby} defines how the model checker runs.
+  \item \textbf{Makefile/scripts} define the command interface.
+\end{itemize}
+This separation makes proofs auditable: a reader can see whether a behavior is
+required by the DUT, assumed by the environment, asserted as an obligation, or
+merely configured as a tool run.
+\chapter{Synchronous hardware as transition systems}
+
+\section{State, inputs, and transitions}
+We model a synchronous design as a transition system
+\[
+  M = (S, \mathrm{Init}, T),
+\]
+where \(S\) is the set of states, \(\mathrm{Init}\subseteq S\) is the set of
+initial states, and \(T\subseteq S\times S\) is the transition relation.
+For a clocked RTL block, a state \(s\in S\) is an assignment to registers and
+relevant signals; inputs may be modeled as nondeterministic components of the
+state or as unconstrained environment choices.
+
+A trace is an infinite sequence
+\[
+  \tau = s_0, s_1, s_2, \ldots
+  \qquad\text{with}\qquad
+  s_0\in \mathrm{Init},\quad (s_i,s_{i+1})\in T \text{ for all } i\ge 0.
+\]
+The reachable states are
+\[
+  \mathrm{Reach}(M)=\{s \mid \exists \tau=s_0,\ldots,s_k,\ldots\ .\ \exists k.\ s_k=s\}.
+\]
+
+\section{A tiny example}
+The counter in \path{code/01_counter_invariant/rtl/counter_fixed.sv} can be
+abstracted as:
+\[
+  S = \{0,\ldots,7\},\qquad \mathrm{Init}=\{0\},
+\]
+\[
+  T(c,c') \triangleq (en \land c<6 \land c'=c+1) \lor (en \land c=6 \land c'=0)
+  \lor (\lnot en \land c'=c) \lor (\mathit{rst} \land c'=0).
+\]
+The bad version in \codepath{counter_buggy.sv} uses \(c==7\) as the wrap point,
+which makes state \(7\) reachable.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[>=Latex,node distance=16mm,state/.style={circle,draw,minimum size=9mm}]
+  \node[state] (s0) {0};
+  \node[state,right=of s0] (s1) {1};
+  \node[state,right=of s1] (s2) {...};
+  \node[state,right=of s2] (s6) {6};
+  \node[state,below=of s2,draw=red!70!black] (s7) {7};
+  \draw[->] (s0) -- node[above] {en} (s1);
+  \draw[->] (s1) -- node[above] {en} (s2);
+  \draw[->] (s2) -- node[above] {en} (s6);
+  \draw[->] (s6) edge[bend right=35] node[above] {en} (s0);
+  \draw[->,red!70!black,dashed] (s6) -- node[right] {buggy} (s7);
+  \draw[->,red!70!black,dashed] (s7) edge[bend left=30] node[below] {wrap} (s0);
+\end{tikzpicture}
+\caption{Intended counter states and the buggy reachable state.}
+\end{figure}
+
+\section{Safety properties and invariants}
+A state predicate \(P\subseteq S\) is a \emph{safety property} (invariant
+candidate) when we require
+\[
+  \forall s\in \mathrm{Reach}(M).\ P(s).
+\]
+Equivalently, no trace reaches a bad state in \(\lnot P\).
+
+An \emph{inductive invariant} is a predicate \(I\) such that
+\[
+  \mathrm{Init}(s) \Rightarrow I(s)
+  \qquad\text{and}\qquad
+  I(s)\land T(s,s') \Rightarrow I(s').
+\]
+Every inductive invariant is an invariant of reachable states.  The converse is
+not true: a property may hold on all reachable states but fail induction because
+the inductive hypothesis also considers unreachable states.
+
+\section{Environment assumptions}
+Hardware is usually open: inputs come from outside the DUT.  We model an
+environment assumption as a predicate/trace constraint \(A\).  The proof
+obligation becomes
+\[
+  \mathrm{Init}(s_0)\land A(s_0) \Rightarrow P(s_0),
+\]
+\[
+  P(s_i)\land A(s_i,s_{i+1})\land T(s_i,s_{i+1}) \Rightarrow P(s_{i+1}),
+\]
+for the 1-step case.  In SVA this is written as \texttt{assume property (...)}.
+This is powerful and dangerous: false assumptions can exclude real failures.
+
+\section{What a counterexample is}
+A counterexample to a safety property is a finite prefix
+\[
+  s_0,\ldots,s_k \quad \text{such that}\quad
+  s_0\in\mathrm{Init},\ (s_i,s_{i+1})\in T,\ A \text{ holds},\ \lnot P(s_k).
+\]
+BMC produces exactly such a prefix.  It is the most useful debugging artifact in
+formal verification because it is an executable explanation, not just a ``fail''.
+\chapter{Properties, assumptions, and SystemVerilog encoding}
+
+\section{From mathematics to SVA}
+The mathematical proof obligation is separated into three kinds of formulas.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.18\textwidth}p{0.32\textwidth}p{0.38\textwidth}}
+\toprule
+Role & Math & SystemVerilog/Sby \\
+\midrule
+Assumption & restrict traces: \(A(\tau)\) & \texttt{assume property (...)} or immediate \texttt{assume} \\
+Assertion & proof goal: \(A \Rightarrow P\) & \texttt{assert property (...)} / immediate \texttt{assert} \\
+Cover & witness: \(\exists \tau. A(\tau)\land C(\tau)\) & \texttt{cover property (...)} \\
+\bottomrule
+\end{tabular}
+\caption{The assert/assume/cover triad.}
+\end{table}
+
+A proof is only meaningful in this triad.  Assertions alone may be false;
+assumptions alone may hide failures; covers show that the constrained model
+still admits interesting behavior.
+
+\section{Concurrent property syntax}
+The examples in this section use clocked concurrent properties:
+\begin{lstlisting}[language=SystemVerilog]
+a_stable: assert property (@(posedge clk) disable iff (!rst_n)
+  (out_valid && !out_ready) |=> (out_valid && $stable(out_data))
+);
+\end{lstlisting}
+The runnable harnesses in \codepath{code/} use the equivalent immediate
+assertions inside a clocked block, because the default Yosys frontend
+(\texttt{read\_verilog -sv -formal}) does not support full concurrent SVA;
+\texttt{read\_slang} is needed for \texttt{assert property}.
+
+Its components have precise roles:
+\begin{itemize}
+  \item \texttt{@(posedge clk)} samples on each rising clock edge.
+  \item \texttt{disable iff (!rst\_n)} ignores cycles where reset is active.
+  \item \texttt{|=>} is implication over one cycle: the consequent is checked in the next sampled cycle.
+  \item \texttt{\$stable(x)} means \(x\) has the same value as in the previous sampled cycle.
+  \item \texttt{\$past(x)} refers to the previous sampled value of \(x\).
+\end{itemize}
+
+Semantically, a property \(p \mid\!\Rightarrow q\) means: whenever cycle \(i\)
+satisfies \(p\), cycle \(i+1\) must satisfy \(q\).  Care is needed in the first
+cycle after reset because \texttt{\$past} may be undefined; \texttt{disable iff}
+and explicit reset assumptions are the usual guard.
+
+\section{Immediate assertions}
+Immediate assertions are useful for reset-state checks:
+\begin{lstlisting}[language=SystemVerilog]
+always_ff @(posedge clk) begin
+  if (!rst_n)
+    a_reset: assert (!out_valid && !busy);
+end
+\end{lstlisting}
+This corresponds to an initial-state obligation \(s\in\mathrm{Init} \Rightarrow P(s)\).
+
+\section{Assumptions as protocol contracts}
+An assumption is not a fact about the DUT; it is a constraint on the environment.
+For a ready/valid producer, a standard contract is:
+\begin{lstlisting}[language=SystemVerilog]
+if ($past(rst_n) && $past(in_valid && !in_ready)) begin
+  assume (in_valid);
+  assume ($stable(in_data));
+end
+\end{lstlisting}
+Mathematically this restricts traces to those where a stalled transfer keeps its
+valid and payload stable.  Without this assumption, a counterexample may blame
+the DUT for an illegal input sequence.
+
+\section{Vacuity}
+An assumption set \(A\) is \emph{vacuous} for a property if it rules out all
+behaviors relevant to the property.  Extreme case:
+\[
+  \mathsf{false} \Rightarrow P
+\]
+is logically true.  In hardware this appears as contradictory assumptions,
+impossible reset sequences, or assumptions that force inputs to idle forever.
+
+The demo \codepath{code/03_vacuity_demo/} makes this concrete:
+\begin{lstlisting}[language=SystemVerilog]
+assume (count != 3'd7);       // bad assumption
+a_not_7: assert property (@(posedge clk) disable iff (!rst_n) count != 3'd7);
+\end{lstlisting}
+The assertion can pass because the bad state is assumed away.  The defense is:
+\begin{itemize}
+  \item review assumptions as interface contracts;
+  \item never assume DUT outputs;
+  \item add covers for scenarios that must remain reachable.
+\end{itemize}
+
+\section{Covers as existential obligations}
+A cover
+\begin{lstlisting}[language=SystemVerilog]
+c_stall: cover property (@(posedge clk) disable iff (!rst_n)
+  in_valid && in_ready && out_valid && !out_ready
+);
+\end{lstlisting}
+asks the solver for a witness trace.  It does not prove safety.  It proves that
+the model and assumptions still permit a meaningful scenario.  Good cover sets
+include at least one normal-case and one stress-case behavior per protocol.
+\chapter{Bounded checking, induction, and strengthening}
+
+\section{Bounded model checking}
+Given a bound \(k\), BMC asks whether a bad state is reachable in at most \(k\)
+steps:
+\[
+  \mathrm{BMC}(M,P,k) := \mathrm{Init}(s_0)\land \bigwedge_{i=0}^{k-1} T(s_i,s_{i+1})
+  \land \bigvee_{i=0}^{k} \lnot P(s_i).
+\]
+If this formula is satisfiable, the model checker returns a counterexample.
+If it is unsatisfiable, there is no violation within depth \(k\).
+
+\begin{proposition}[BMC soundness for bugs]
+If \(\mathrm{BMC}(M,P,k)\) is satisfiable, then \(P\) is not an invariant of \(M\).
+\end{proposition}
+
+\begin{proposition}[BMC incompleteness for proofs]
+If \(\mathrm{BMC}(M,P,k)\) is unsatisfiable, \(P\) may still fail at some depth \(>k\).
+\end{proposition}
+
+This is why BMC is an excellent bug-finding tool and a weak proof method unless
+combined with a completeness threshold (not used in these notes).
+
+\section{1-induction}
+The 1-step inductive proof attempts to prove:
+\[
+  \mathrm{Init}(s) \Rightarrow P(s), \qquad P(s)\land T(s,s') \Rightarrow P(s').
+\]
+If both hold, then by mathematical induction over trace length every reachable
+state satisfies \(P\).
+
+\begin{proof}[Proof sketch]
+Base case: \(s_0\in\mathrm{Init}\), so \(P(s_0)\).  Inductive step: assume
+\(P(s_i)\) and \((s_i,s_{i+1})\in T\), therefore \(P(s_{i+1})\).  Hence every
+finite prefix has \(P(s_i)\), and all reachable states satisfy \(P\).
+\end{proof}
+
+\section{Why 1-induction fails}
+A property can be true on reachable states but not 1-inductive.  The reason is
+that the inductive step quantifies over \emph{all} states \(s\) satisfying
+\(P(s)\), including unreachable ones.
+
+Example pattern:
+\begin{itemize}
+  \item \(P\): ``counter is never 7''.
+  \item Reachable states: \(0,\ldots,6\).
+  \item An unreachable bad predecessor: state \(6\) with an inconsistent internal flag.
+  \item The step \(P(s)\land T(s,s')\Rightarrow P(s')\) can fail from an unreachable \(s\).
+\end{itemize}
+
+This is not a design bug; it is a weak invariant.  The fix is to strengthen
+\(P\) to \(P \land I\), where \(I\) excludes unreachable junk states.
+
+\section{\(k\)-induction}
+\(k\)-induction generalizes the inductive step.  A common form is:
+\[
+  \mathrm{Init}(s_0)\land \bigwedge_{i=0}^{j-1}T(s_i,s_{i+1}) \Rightarrow P(s_j)
+  \quad \text{for } j<k,
+\]
+\[
+  \left(\bigwedge_{i=0}^{k-1} (P(s_i)\land T(s_i,s_{i+1}))\right) \Rightarrow P(s_k).
+\]
+It uses a \(k\)-step history as the induction hypothesis.  In SymbiYosys,
+\texttt{prove} mode with depth \(k\) gives the solver this unrolling context.
+
+Practical rule:
+\begin{itemize}
+  \item use \texttt{bmc} to find real bugs quickly;
+  \item use \texttt{prove} with small depth for inductive properties;
+  \item if \texttt{prove} fails, inspect the CEX: is it a real reachable bug, or an unreachable induction-state?
+  \item strengthen invariants before blindly increasing depth.
+\end{itemize}
+
+\section{When induction is hard: PDR}
+If the strengthened invariant is not obvious, a property-directed reachability
+(PDR) engine can construct it automatically.  In this repository the case-study
+\texttt{prove} tasks use \texttt{abc pdr}, while the mini examples keep
+\texttt{smtbmc} so the induction failure is visible.  PDR is a safety-only
+algorithm: it proves that a bad state is unreachable, but it does not prove
+liveness.
+
+\section{Strengthening invariants}
+Suppose the target property is \(P\).  A strengthening invariant is \(I\) such
+that \(P\land I\) is inductive:
+\[
+  \mathrm{Init}\Rightarrow P\land I,
+  \qquad (P\land I\land T) \Rightarrow (P'\land I').
+\]
+Useful invariants in this repository's examples are:
+\begin{itemize}
+  \item \textbf{Skid buffer:} $\lnot \mathit{skid\_valid} \lor \mathit{out\_valid}$; ready means no skid.
+  \item \textbf{FIFO:} count bounds, pointer range, empty/full flag equivalence, count-step relation.
+  \item \textbf{Arbiter:} busy iff some grant, grant implies request, state encoding consistency.
+\end{itemize}
+
+Strengthening is not decoration; it is the mathematical explanation of why the
+state machine cannot reach the bad case.
+
+\part{Practice and case studies}
+\chapter{Toolchain: SystemVerilog and SymbiYosys}
+
+\section{Separation of roles}
+The implementation keeps logic and orchestration separate:
+\begin{itemize}
+  \item \textbf{RTL} (\codepath{code/*/rtl/*.sv}): synthesizable design, no proof assumptions.
+  \item \textbf{Formal harness} (\codepath{code/*/formal/*\_props.sv}): environment assumptions, assertions, covers.
+  \item \textbf{Sby config} (\codepath{code/*/formal/*.sby}): files, top module, tasks, engines, depth.
+  \item \textbf{Makefile/script}: command interface and reproducibility.
+\end{itemize}
+
+\section{The Sby file}
+Example from \codepath{code/04_skid_buffer/formal/skid_buffer.sby}:
+\begin{lstlisting}
+[tasks]
+bmc
+prove
+cover
+
+[options]
+bmc: mode bmc
+bmc: depth 20
+cover: mode cover
+cover: depth 20
+
+[engines]
+smtbmc z3
+
+[script]
+read_verilog -sv -formal skid_buffer.sv
+read_verilog -sv -formal skid_buffer_props.sv
+prep -top skid_buffer_props
+
+[files]
+../rtl/skid_buffer.sv
+skid_buffer_props.sv
+\end{lstlisting}
+
+The \texttt{[tasks]} section names proof obligations.  \texttt{[options]} selects
+mode/depth.  \texttt{[engines]} selects the solver backend.  The script is the
+only place Yosys commands appear; the RTL/properties remain ordinary SystemVerilog.
+
+Engines can be selected per task.  In the case studies, \texttt{bmc} and
+\texttt{cover} use \texttt{smtbmc z3}, while \texttt{prove} uses the bit-level
+model checker \texttt{abc pdr}:
+\begin{lstlisting}
+[engines]
+bmc: smtbmc z3
+cover: smtbmc z3
+prove: abc pdr
+\end{lstlisting}
+PDR computes inductive invariants automatically, so it discharges the
+reference-model properties (such as FIFO ordering) that plain one-step
+induction cannot.  The mini examples keep \texttt{smtbmc} for \texttt{prove} so
+the induction step itself is visible in the log.
+
+\section{Frontend choice}
+The default uses Yosys built-in Verilog frontend:
+\begin{lstlisting}
+read_verilog -sv -formal ...
+\end{lstlisting}
+This keeps the toolchain simple and local.  For fuller SystemVerilog/SVA support,
+OSS CAD Suite can use \texttt{read\_slang} (yosys-slang).  The rule is: keep the
+frontend choice in the \texttt{.sby} file, not hidden in RTL.
+
+\section{Running examples}
+From the repository root:
+\begin{lstlisting}[language=bash]
+make list
+make formal EXAMPLE=01_counter_invariant
+make formal EXAMPLE=01_counter_invariant TASK=bmc_buggy   # expected to fail
+make formal EXAMPLE=05_ready_valid_fifo TASK=prove
+./scripts/run_sby.sh 05_ready_valid_fifo cover
+\end{lstlisting}
+
+If \texttt{sby} is not installed locally, the Makefile falls back to the pinned
+OSS CAD Suite container image.
+
+\section{Artifacts and evidence}
+Sby writes per-task directories under the example's \codepath{formal/} folder.
+Important artifacts:
+\begin{itemize}
+  \item \codepath{logfile.txt} --- pass/fail and engine output.
+  \item \codepath{trace.vcd} / \codepath{trace.fst} --- counterexample or cover witness.
+  \item \codepath{model/} / design dumps --- elaborated model for debugging.
+\end{itemize}
+
+An evidence record should include commit, command, image/tool version, task,
+depth/engine, and result.  Without this, ``proved'' is not reproducible.
+\chapter{Mini theory examples in code}
+
+This chapter connects the theory to small executable examples in \codepath{code/}.
+
+\section{00: a smoke test}
+\codepath{code/00_intro_assert/} proves a simple load-register contract:
+\begin{lstlisting}[language=SystemVerilog]
+a_load_captures: assert (q == $past(in_data));  // in the clocked block
+\end{lstlisting}
+The point is not the register; it is the workflow: DUT, properties, Sby task.
+
+\section{01: invariant and counterexample}
+\codepath{code/01_counter_invariant/} contains two counters and one property
+\(P(c) := c \le 6\).
+
+Buggy transition:
+\begin{lstlisting}[language=SystemVerilog]
+if (count == 3'd7) count <= 3'd0;
+else count <= count + 3'd1;
+\end{lstlisting}
+This allows \(6 \to 7\), violating \(P\).  BMC returns a short CEX.  The fixed
+design wraps at 6.
+
+Theory lesson: a safety bug is a reachable bad state.  BMC is the right first
+tool because it gives a concrete trace.
+
+\section{02: induction strengthening}
+\codepath{code/02_induction_strengthening/} has two demos.
+
+The handshake FSM: the buggy version asserts both \texttt{req} and \texttt{gnt}
+in the same state; the good version separates them.
+
+The toggle pair (\codepath{strengthen.sby}): both bits toggle together, so
+\texttt{a == b} holds on every reachable state, and the property
+\texttt{!a || b} is true.  It is not 1-inductive: the unreachable state
+\((a,b)=(0,1)\) satisfies it and toggles into \((1,0)\), which violates it.
+Adding the helper invariant \texttt{a == b} as an assertion makes the induction
+hypothesis strong enough, and the proof passes.
+
+The key lesson is not only the bug; it is proof shape.  A property \(P\) may be
+true on reachable states but non-inductive.  Strengthening invariants such as
+\texttt{a == b} or ``busy means req or gnt'' restrict unreachable induction
+states.
+
+\section{03: vacuity demo}
+\codepath{code/03_vacuity_demo/} shows a bad assumption:
+\begin{lstlisting}[language=SystemVerilog]
+assume (!en);  // blocks all counter increments
+\end{lstlisting}
+The assertion \texttt{count != 3'd7} passes, but only because the assumption
+prevents the design from making any progress.  The cover \texttt{count == 3'd6}
+is a sanity witness: it should be reachable, so a blocked/unreachable cover
+signals an overconstrained environment.
+
+Theory lesson: proving \(A \Rightarrow P\) is useless when \(A\) excludes the
+behaviors you care about.  Covers and assumption review are mandatory.
+
+\section{Suggested exercise}
+Take \codepath{code/01_counter_invariant/} and change the property to
+\texttt{count != 3'd5}.  Predict the BMC depth needed before running.  Then
+prove the fixed design and explain why 1-induction is enough.
+\chapter{Case study: ready/valid skid buffer}
+
+\section{Problem}
+A skid buffer breaks a combinational ready/valid path.  It must accept and hold
+one in-flight item when downstream stalls, without loss or duplication.
+
+Example: \codepath{code/04_skid_buffer/}.
+
+\section{Interface and state}
+\begin{table}[h]
+\centering
+\begin{tabular}{lll}
+\toprule
+Signal & Dir. & Meaning \\
+\midrule
+\texttt{in\_valid,in\_data} & in & upstream transfer offer \\
+\texttt{in\_ready} & out & DUT can accept upstream item \\
+\texttt{out\_valid,out\_data} & out & downstream-visible transfer \\
+\texttt{out\_ready} & in & downstream can accept \\
+\texttt{skid\_valid,skid\_data} & internal & buffered overflow item \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The key implementation equations are:
+\begin{lstlisting}[language=SystemVerilog]
+assign in_ready = !skid_valid;
+\end{lstlisting}
+and, on stall, capture the incoming item into \texttt{skid\_data}.
+
+\section{Contract}
+Environment assumption (ready/valid stability):
+\[
+  (\mathit{in\_valid} \land \lnot \mathit{in\_ready}) \Rightarrow
+  (\mathit{in\_valid}' = 1 \land \mathit{in\_data}'=\mathit{in\_data}).
+\]
+Informally: a producer may not drop or change a stalled offer.
+
+\section{Safety obligations}
+The harness \codepath{formal/skid_buffer_props.sv} proves:
+\begin{itemize}
+  \item reset clears output and skid state;
+  \item \texttt{in\_ready == !skid\_valid};
+  \item output payload is stable while stalled;
+  \item stalled input is captured into skid storage;
+  \item skid drains when downstream becomes ready;
+  \item no input acceptance when skid is full.
+\end{itemize}
+
+Representative properties, using a two-entry shadow queue in the harness:
+\begin{lstlisting}
+a_in_ready_means_space: assert (in_ready == (qcount < 2'd2));
+a_out_valid_means_data: assert (out_valid == (qcount != 2'd0));
+if (out_valid) a_data_order: assert (out_data == q[qhead]);
+if ($past(out_valid && !out_ready))
+  a_out_stable_when_stalled: assert (out_valid && $stable(out_data));
+\end{lstlisting}
+The shadow queue is updated on the same handshakes as the DUT
+(\texttt{push = in\_valid \&\& in\_ready}, \texttt{pop = out\_valid \&\& out\_ready}),
+so matching head data proves no loss, no duplication, and FIFO order for the
+one-deep skid buffer.
+
+\section{Why the invariant matters}
+The intuitive invariant is: the block has capacity for the currently visible
+output item plus at most one skid item.  Therefore
+\[
+  \mathit{skid\_valid} \Rightarrow \mathit{out\_valid}
+  \qquad\text{and}\qquad
+  \mathit{in\_ready} = \lnot \mathit{skid\_valid}.
+\]
+These support the main no-loss/no-overwrite argument.
+
+\section{Covers}
+Covers witness pass-through, stall-then-release, and back-to-back transfer.
+Without the stall cover, a proof could miss the case the block exists to handle.
+
+\section{BMC versus \texorpdfstring{\texttt{prove}}{prove} here}
+The skid-buffer task set is \texttt{bmc} plus \texttt{cover}, not \texttt{prove}.
+The shadow-queue correspondence is true on all reachable states, but it is not
+1-inductive: an unreachable state can have the right head data while the second
+slot disagrees.  Making it inductive requires strengthening the invariant with
+the full slot correspondence.  This is the same lesson as the
+\texttt{02\_induction\_strengthening} example, seen in a protocol setting.
+
+\section{Limitations}
+The proof is a bounded safety/protocol check for the modeled single-clock RTL.
+It does not prove throughput/latency optimality, synthesis timing closure, or
+multi-clock behavior.
+\chapter{Case study: ready/valid FIFO}
+
+\section{Problem}
+The FIFO in \codepath{code/05_ready_valid_fifo/} buffers data between a
+ready/valid producer and consumer.  Correctness has two layers:
+\begin{enumerate}
+  \item \textbf{Control safety:} no overflow, no underflow, pointers/count in range.
+  \item \textbf{Data integrity:} dequeued data matches enqueued data in FIFO order.
+\end{enumerate}
+
+\section{State and operations}
+State variables: memory \(\mathit{mem}[0..D-1]\), \(\mathit{wr}, \mathit{rd}, \mathit{count}\).
+Let
+\[
+  \mathit{push} = \mathit{in\_valid}\land \mathit{in\_ready},\qquad
+  \mathit{pop} = \mathit{out\_valid}\land \mathit{out\_ready}.
+\]
+The implementation defines
+\[
+  \mathit{out\_valid} := (count \neq 0),\qquad
+  \mathit{in\_ready} := (count < D).
+\]
+Count update:
+\[
+  count' = count + [push \land \lnot pop] - [\lnot push \land pop].
+\]
+
+\section{Control invariants}
+The harness proves:
+\begin{itemize}
+  \item \(0 \le count \le D\);
+  \item \(\mathit{out\_valid} \Leftrightarrow count \neq 0\);
+  \item \(\mathit{in\_ready} \Leftrightarrow count < D\);
+  \item no underflow: \(count=0 \Rightarrow \lnot pop\);
+  \item no overflow acceptance when full unless simultaneous pop.
+\end{itemize}
+
+These are inductive with the count-step property and make the queue's control
+state explicit.
+
+\section{Reference-model proof for data integrity}
+Control invariants do not imply the right data comes out.  The harness adds a
+shadow FIFO whose slots are separate registers (a shift queue).  Constant
+indices keep the SMT problem small; a memory with symbolic indices made the
+same proof orders of magnitude slower.
+\begin{lstlisting}
+if (do_pop && i < DEPTH-1) rq[i] <= rq[i+1];
+// Tail index after this cycle's operations: rcount + push - pop.
+if (do_push && ((do_pop && rcount == i+1) || (!do_pop && rcount == i)))
+  rq[i] <= in_data;
+\end{lstlisting}
+Then it proves the port-level correspondence:
+\begin{lstlisting}
+a_in_ready_means_space: assert (in_ready == (rcount < DEPTH));
+a_out_valid_means_data: assert (out_valid == (rcount != 0));
+if (out_valid) a_data_order: assert (out_data == rq[0]);
+\end{lstlisting}
+
+\paragraph{Proof configuration.}
+The harness proves the \texttt{DEPTH=2} instance.  The RTL default is
+\texttt{DEPTH=4}, but the solver cost grows sharply with depth (the DUT memory
+read and the shadow queue must be related across all interleavings), so the
+checked configuration is documented rather than silently assumed.
+
+\begin{theorem}[Shadow-model sufficiency (informal)]
+If the DUT and shadow model perform the same push/pop operations on the same
+stream, and their counts/heads agree as invariants, then DUT output is FIFO-correct.
+\end{theorem}
+
+This is a refinement-style argument: the shadow model is the specification state.
+
+\section{Boundary covers}
+The covers force the solver to witness full, empty, simultaneous push/pop, wrap,
+and backpressure.  These are the standard FIFO corner cases.
+
+\section{Alternative: symbolic tag}
+For larger memories, mirroring the whole FIFO can be expensive.  A symbolic-tag
+proof nondeterministically selects one value/position to track and proves that
+this tagged element exits in order.  It is a good next exercise.
+\chapter{Case study: req/gnt/ack fixed-priority arbiter}
+
+\section{Problem}
+Example \codepath{code/06_req_ack_arbiter/} models a two-client arbiter.
+Requests are \texttt{req0/req1}; grants are \texttt{gnt0/gnt1}; \texttt{ack}
+ends the active grant.  The design is a small FSM.
+
+\section{FSM model}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[>=Latex,node distance=24mm,state/.style={circle,draw,minimum size=12mm}]
+  \node[state] (idle) {IDLE};
+  \node[state,above right=of idle] (g0) {GNT0};
+  \node[state,below right=of idle] (g1) {GNT1};
+  \draw[->] (idle) edge[bend left=10] node[above] {req0} (g0);
+  \draw[->] (idle) edge[bend right=10] node[below] {!req0 \& req1} (g1);
+  \draw[->] (g0) edge[bend left=10] node[above] {ack} (idle);
+  \draw[->] (g1) edge[bend right=10] node[below] {ack} (idle);
+  \draw[->] (g0) edge[loop above] node {!ack} ();
+  \draw[->] (g1) edge[loop below] node {!ack} ();
+  \draw[->] (idle) edge[loop left] node {!req0\&!req1} ();
+\end{tikzpicture}
+\caption{Fixed-priority arbiter FSM.}
+\end{figure}
+
+\section{Protocol contract}
+The harness assumes:
+\begin{itemize}
+  \item no \texttt{ack} unless a grant was outstanding;
+  \item while granted and not acknowledged, the granted request remains asserted.
+\end{itemize}
+This contract means \texttt{ack} is a completion signal for the active grant,
+and a client cannot withdraw a request mid-handshake.
+
+\section{Safety properties}
+The proof obligations are:
+\begin{align*}
+  &\lnot (gnt0 \land gnt1) && \text{(mutual exclusion)}\\
+  &gnt0 \Rightarrow req0,\quad gnt1 \Rightarrow req1 && \text{(legitimacy)}\\
+  &(gnt0 \land \lnot ack) \Rightarrow gnt0' && \text{(stability)}\\
+  &((gnt0\lor gnt1)\land ack) \Rightarrow (\lnot gnt0' \land \lnot gnt1') && \text{(completion)}\\
+  &(\lnot busy \land req0) \Rightarrow gnt0' && \text{(priority)}
+\end{align*}
+
+In SVA:
+\begin{lstlisting}[language=SystemVerilog]
+a_mutex: assert property (@(posedge clk) disable iff (!rst_n) !(gnt0 && gnt1));
+a_grant_stable_until_ack: assert property (@(posedge clk) disable iff (!rst_n)
+  (gnt0 && !ack) |=> gnt0);
+\end{lstlisting}
+
+\section{Fairness and limitation}
+The fixed-priority policy is safe but not fair: a continuously requesting client 0
+can starve client 1.  The repository proves safety, not starvation freedom.
+A liveness claim would need fairness assumptions and a different property style.
+
+\section{Covers}
+Covers witness single grants, contention, back-to-back grants, and a held grant.
+They confirm the protocol is realizable under the assumptions.
+\chapter{Debugging, evidence, and limits}
+
+\section{Failure taxonomy}
+When a task fails, classify it before editing code:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.23\textwidth}p{0.33\textwidth}p{0.34\textwidth}}
+\toprule
+Observation & Likely cause & Action \\
+\midrule
+BMC CEX reaches bad state from legal inputs & DUT bug or wrong property & inspect trace, fix DUT/property \\
+BMC/prove CEX uses illegal input & missing assumption & add/repair contract assumption \\
+Prove fails from odd unreachable state & non-inductive property & strengthen invariant or add \(k\) \\
+Assert passes but cover fails/unreachable & overconstraint/vacuity & weaken bad assumptions, add witnesses \\
+Cover passes, prove fails & real bug or missing invariant & debug the failing assertion \\
+\bottomrule
+\end{tabular}
+\caption{First-response debugging matrix.}
+\end{table}
+
+\section{Reading a CEX}
+In a trace, identify:
+\begin{enumerate}
+  \item the reset cycle and when assumptions become active;
+  \item the first cycle where the asserted property is violated;
+  \item the input events that made it happen (stall, simultaneous push/pop, req+ack, etc.);
+  \item whether those inputs satisfy the intended contract.
+\end{enumerate}
+Do not patch the DUT until the last step is clear.
+
+\section{Frontend gotchas}
+Two Yosys-frontend issues showed up while validating these examples:
+\begin{itemize}
+  \item \textbf{Hierarchical references.} Reading DUT internals from the harness
+  (for example \texttt{dut.count} inside an assertion) can bind to a stale copy of
+  the signal, producing spurious failures.  Harnesses observe ports and keep their
+  own reference models instead.
+  \item \textbf{\texttt{\$past} of internals.} \texttt{\$past(dut.reg)} is not
+  reliable in this flow.  Register the harness-level value explicitly, or restrict
+  \texttt{\$past} to harness-level signals.
+\end{itemize}
+
+\section{Evidence discipline}
+A trustworthy proof record contains:
+\begin{itemize}
+  \item example name and commit hash;
+  \item exact command (\codepath{make formal EXAMPLE=... TASK=...});
+  \item tool/image version;
+  \item task result (pass/fail/unknown), depth, engine;
+  \item list of assumptions and covers.
+\end{itemize}
+
+\section{Limits}
+Formal results in this repo are bounded by:
+\begin{itemize}
+  \item \textbf{Model boundary:} the checked RTL model, not silicon/layout.
+  \item \textbf{Assumption boundary:} properties hold only under stated environment contracts.
+  \item \textbf{Property boundary:} unasserted behaviors are unproven.
+  \item \textbf{Method boundary:} BMC is bounded; k-induction may need invariants.
+  \item \textbf{Scope boundary:} no liveness/fairness proofs, no CDC, no analog/timing closure.
+\end{itemize}
+
+\section{Next improvements}
+\begin{enumerate}
+  \item Run every example in OSS CAD Suite and record evidence in \codepath{docs/verification-plan.md}.
+  \item Add CI matrix over examples/tasks.
+  \item Add a symbolic-tag FIFO data-integrity variant.
+  \item Add a round-robin or parameterized arbiter.
+  \item Add lint (\texttt{verible-verilog-lint}/\texttt{svlint}) and a notes-build CI job.
+\end{enumerate}
+
+\appendix
+\chapter{Sby template}
+\label{app:sby}
+\begin{lstlisting}
+[tasks]
+bmc
+prove
+cover
+
+[options]
+bmc: mode bmc
+bmc: depth 32
+prove: mode prove
+prove: depth 16
+cover: mode cover
+cover: depth 32
+
+[engines]
+smtbmc z3
+
+[script]
+read_verilog -sv -formal ../rtl/<block>.sv
+read_verilog -sv -formal <block>_props.sv
+prep -top <block>_props
+
+[files]
+../rtl/<block>.sv
+<block>_props.sv
+\end{lstlisting}
+
+\chapter{Property cookbook}
+\begin{description}
+  \item[Stability] If \texttt{valid \&\& !ready}, hold \texttt{valid} and payload.
+  \item[Transfer] Define \texttt{transfer = valid \&\& ready}; count pushes/pops only on transfers.
+  \item[Bounds] \texttt{0 <= count <= DEPTH}; no push into full, no pop from empty.
+  \item[Mutex] At most one grant/owner active.
+  \item[Legitimacy] Grant/acknowledgment implies request/active transaction.
+  \item[Progress witness] Cover the intended handshake, not only idle.
+\end{description}
+
+\chapter{Glossary}
+\begin{description}
+  \item[Assumption] Constraint on environment/state used by the proof (\texttt{assume}).
+  \item[Assertion] Required property (\texttt{assert}).
+  \item[BMC] Bounded model checking; searches for counterexamples up to depth \(k\).
+  \item[CEX] Counterexample trace.
+  \item[Cover] Reachability witness (\texttt{cover}).
+  \item[Inductive invariant] Property true initially and preserved by every transition.
+  \item[$k$-induction] Induction over \(k\)-step unrollings.
+  \item[Safety] Bad states are never reached.
+  \item[Vacuity] Proof passes only because assumptions eliminate relevant behavior.
+\end{description}
+
+\end{document}

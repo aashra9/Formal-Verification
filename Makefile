@@ -103,7 +103,7 @@ pins:
 # latexmk's shebang is `#!/usr/bin/env perl`; a non-system perl earlier on
 # PATH can crash it. Prefer the system perl for the notes build.
 notes:
-	cd Lecture-Notes && PATH="/usr/bin:$$PATH" latexmk -pdf main.tex
+	cd Lecture-Notes && PATH="/usr/bin:$$PATH" latexmk -pdf Lecture-Notes.tex
 
 help:
 	@echo "Targets:"
@@ -113,5 +113,5 @@ help:
 	@echo "  make list                          list example/task pairs"
 	@echo "  make check-demos                   run demo tasks and assert their expected outcome"
 	@echo "  make pins                          check the toolchain image pin is consistent"
-	@echo "  make notes                         build Lecture-Notes/build/main.pdf"
+	@echo "  make notes                         build Lecture-Notes/build/Lecture-Notes.pdf"
 	@echo "  make clean                         remove generated Sby work directories"

@@ -1,0 +1,18 @@
+{
+  "latex-workshop.latex.recipes": [
+    {
+      "name": "make notes",
+      "tools": ["make-notes"]
+    }
+  ],
+  "latex-workshop.latex.tools": [
+    {
+      "name": "make-notes",
+      "command": "make",
+      "args": ["-C", "%WORKSPACE_FOLDER%", "notes"]
+    }
+  ],
+  "latex-workshop.latex.outDir": "%DIR%/build",
+  "latex-workshop.latex.autoBuild.run": "onSave",
+  "latex-workshop.view.pdf.viewer": "tab"
+}

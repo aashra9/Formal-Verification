@@ -30,11 +30,11 @@ jobs:
         uses: xu-cheng/latex-action@v4
         with:
           working_directory: "Lecture-Notes"
-          root_file: main.tex
+          root_file: Lecture-Notes.tex
 
       - name: Upload the PDF
         uses: actions/upload-artifact@v4
         with:
           name: lecture-notes
-          path: "Lecture-Notes/build/main.pdf"
+          path: "Lecture-Notes/build/Lecture-Notes.pdf"
           if-no-files-found: error

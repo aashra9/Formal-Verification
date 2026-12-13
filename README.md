@@ -68,7 +68,7 @@ Theory-heavy notes (LaTeX):
 make notes
 ```
 
-Build output: `Lecture-Notes/build/main.pdf`.
+Build output: `Lecture-Notes/build/Lecture-Notes.pdf`.
 
 ## Conventions
 
