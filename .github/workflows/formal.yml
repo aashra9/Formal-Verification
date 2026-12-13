@@ -31,7 +31,7 @@ jobs:
     container:
       image: ghcr.io/yosyshq/oss-cad-suite-build:2026-12-12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check toolchain pin consistency
         run: make pins
