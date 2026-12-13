@@ -5,6 +5,7 @@
 \usepackage{xcolor}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{float}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
 
@@ -13,6 +14,19 @@
   sensitive=true,
   morecomment=[l]{//},
   morecomment=[s]{/*}{*/},
+  morestring=[b]",
+}
+\lstdefinelanguage{Dafny}{
+  morekeywords={method,function,predicate,lemma,class,datatype,constructor,var,if,then,else,while,for,to,invariant,decreases,requires,ensures,returns,modifies,reads,old,match,case,forall,exists,in,true,false,new,this,ghost,print,assume,assert,calc,by,reveal,opaque,export,import,module,const,static,{:axiom},{:induction}},
+  sensitive=true,
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]",
+}
+\lstdefinelanguage{SMTLIB}{
+  morekeywords={set-logic,set-option,set-info,declare-sort,define-sort,declare-fun,declare-const,define-fun,assert,check-sat,check-sat-assuming,get-model,get-value,get-unsat-core,push,pop,exit,let,forall,exists,not,and,or,implies,distinct,ite,select,store,bvadd,bvsub,bvult,bvule,bvslt,bvsle,concat,extract,Int,Bool,Real,Array,BitVec,_},
+  sensitive=true,
+  morecomment=[l]{;},
   morestring=[b]",
 }
 \lstset{
@@ -26,12 +40,18 @@
   tabsize=2
 }
 
+\newfloat{algo}{htbp}{loa}
+\floatname{algo}{Algorithm}
+
 \newcommand{\codepath}[1]{\path{#1}}
+\newcommand{\tool}[1]{\texttt{#1}}
+\newcommand{\Dafny}{\textsf{Dafny}}
+\newcommand{\Zthree}{\textsf{Z3}}
 
 \title{Formal Verification in Chip Design}
 \author{Ahmed U. Ashraf}
 \date{\today}
-\subtitle{Protocols and Properties with SystemVerilog and Yosys}
+\subtitle{Protocols, Contracts, and Solvers with SystemVerilog, Dafny, and Z3}
 
 \begin{document}
 
@@ -40,26 +60,62 @@
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
 These notes develop a theory-heavy introduction to formal verification for
-small synchronous hardware designs, with executable examples in
-SystemVerilog and SymbiYosys.  The central object is a transition system
+small synchronous hardware designs, with executable examples at three levels:
+SMT-LIB and Z3, Dafny programs, and SystemVerilog checked with SymbiYosys.
+
+The central object of the RTL half is a transition system
 \(M=(S,\mathrm{Init},T)\); the central question is whether every reachable
 trace of a design model satisfies a safety property under stated environment
-assumptions.
+assumptions.  The mathematical core covers traces, reachable states,
+invariants, bounded model checking, 1-induction, \(k\)-induction, strengthening
+invariants, assumptions, and vacuity.  The practical core shows how these
+notions are encoded as SystemVerilog \texttt{assert}/\texttt{assume}/\texttt{cover}
+properties and checked with Yosys/\texttt{sby}.
 
-The mathematical core covers traces, reachable states, invariants, bounded
-model checking, 1-induction, \(k\)-induction, strengthening invariants,
-assumptions, and vacuity.  The practical core shows how these notions are
-encoded as SystemVerilog \texttt{assert}/\texttt{assume}/\texttt{cover}
-properties and checked with Yosys/\texttt{sby}.  Every concept is tied to a
-runnable example in \codepath{code/}.
+The solver and program half explains the layers underneath that flow.  Z3 is
+the SMT engine that answers the satisfiability questions produced by
+\texttt{smtbmc}; Dafny is a verification-aware language whose contracts and
+loop invariants are discharged by an SMT solver through verification-condition
+generation.  Seeing the same ideas---preconditions, invariants, termination,
+refinement, counterexamples---at all three levels makes the RTL proof style
+less magical and much easier to debug.
+
+Every concept is tied to a runnable example in \codepath{code/}.
 
 \chapter*{How to read these notes}
 \addcontentsline{toc}{chapter}{How to read these notes}
-Read Part~I when you want the proof obligations and semantics.  Read Part~II
-when you want to run and modify the examples.  The intended workflow is:
-state a claim mathematically, encode it as properties, run \texttt{bmc} for
-counterexamples, run \texttt{prove} for induction, and run \texttt{cover} to
-avoid vacuity.
+The notes have three parts and a set of appendices.
+
+\begin{description}
+  \item[Part~I (Foundations)] develops the proof obligations and semantics for
+        synchronous hardware: transition systems, safety, induction, and SVA.
+  \item[Part~II (Specification and solver foundations)] moves one level down:
+        Z3 and SMT-LIB for the solver itself, then Dafny for deductive program
+        verification.  Read this part when you want to understand \emph{why}
+        a proof obligation is valid or why a solver reports \texttt{unknown}.
+  \item[Part~III (Practice and case studies)] runs and modifies the RTL
+        examples, with a chapter for each case study.
+\end{description}
+
+A useful reading order is the one the repository follows: start with Z3 to see
+what a solver does, read Dafny to see how contracts become solver queries, then
+read the RTL chapters to see how a model checker builds those queries from a
+clocked design.  The dependency chain is
+\[
+  \text{Part~I}
+  \;\longrightarrow\;
+  \text{Part~II (Z3, then Dafny)}
+  \;\longrightarrow\;
+  \text{Part~III}
+\]
+so Part~II can be read independently of Part~III, but the case studies assume
+Part~I.  The appendices contain cheat sheets, a verification-plan template,
+exercises with selected solutions, and a glossary.
+
+The intended workflow is: state a claim mathematically, encode it as contracts
+or properties, run a bounded check for counterexamples, run an inductive proof,
+and run covers to avoid vacuity.  The same workflow applies to all three
+levels; only the notation changes.
 
 \begin{center}
 \begin{tabular}{>{\raggedright\arraybackslash}p{0.30\textwidth}p{0.60\textwidth}}
@@ -69,6 +125,8 @@ Artifact & Role \\
 \codepath{code/*/rtl/} & Synthesizable DUT (model implementation). \\
 \codepath{code/*/formal/*\_props.sv} & Properties: assumptions, assertions, covers. \\
 \codepath{code/*/formal/*.sby} & Yosys/Sby orchestration: mode, depth, engine, files. \\
+\codepath{code/dafny/} & Program-level contracts, invariants, refinement. \\
+\codepath{code/z3/} & SMT-LIB and Python queries, models, unsat cores. \\
 \codepath{docs/verification-plan.md} & Human verification contract and evidence record. \\
 \bottomrule
 \end{tabular}
@@ -78,8 +136,279 @@ Artifact & Role \\
 \renewcommand{\contentsline}[4]{\hypertarget{toc.#4}{}\hypercontentsline{#1}{#2}{#3}{#4}}
 \tableofcontents\label{toc}
 
+\listoftables
+
+\listoffigures
+
+\listof{algo}{List of Algorithms}
+
+\chapter*{Abbreviations}
+\addcontentsline{toc}{chapter}{Abbreviations}
+
+\begin{longtable}{|p{0.30\textwidth}|p{0.60\textwidth}|}
+\hline
+\textbf{Acronym} & \textbf{Definition} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Acronym} & \textbf{Definition} \\
+\hline
+\endhead
+\hline
+\endfoot
+\hline
+\endlastfoot
+\end{longtable}
+
+
+
+
+\part{Miscellaneous}
+
+
+\chapter{Resources}
+
+\section{Online courses}
+
+\begin{enumerate}
+  \item \href{https://www.labri.fr/perso/sutre/Teaching/SV/}{Formal Verification of Hardware and Software}: Nice course on formal verification uses OCaml.
+  \item \href{https://web.stanford.edu/class/cs257/}{Formal Methods in Software Engineering}: Stanford course on formal methods.
+  \item \href{https://www.uio.no/studier/emner/matnat/ifi/IN5110/h25/slides}{Formal Verification}: Course slides from the University of Oslo.
+  \item \href{https://www.cs.cmu.edu/~15414/f25/schedule.html}{Formal Methods in Software Engineering}: Course schedule from Carnegie Mellon University.
+  \item \href{https://web.stanford.edu/class/cs357/}{Advanced Topics in Formal Methods}: The course will focus on SAT and SMT technology and their applications.
+  \item \href{https://www.cs.cmu.edu/~15414/s22/}{Formal Methods in Software Engineering}: Course website from Carnegie Mellon University.
+  \item \href{https://www.cs.toronto.edu/~chechik/courses07/csc2108/index.html}{Formal Methods in Software Engineering}: Course website from the University of Toronto.
+  \item \href{https://people.eecs.berkeley.edu/~sseshia/219c/}{Formal Methods in Software Engineering}: Course website from the University of California, Berkeley.
+  \item \href{https://sites.cs.ucsb.edu/~bultan/courses/267/}{Automated Verification}: automated verification techniques focusing mainly on model checking and software verification.
+  \item \href{https://www.cs.ubc.ca/~ajh/courses/cpsc513/}{Introduction to Formal Verification and Analysis}:  solid foundation in current, practical formal verification techniques, the underlying theory, and significant experience applying these techniques to a real problem.
+  \item \href{https://eceweb.uwaterloo.ca/~agurfink/ece750t29f18/}{Automated Program Verification}: The course will introduce students to the state-of-the-art research in automated verification.
+  \item \href{https://www.uio.no/studier/emner/matnat/ifi/IN5110/h25/}{Specification and Verification of Parallel Systems}: Course website from the University of Oslo.
+  \item \href{https://www.cs.ox.ac.uk/teaching/courses/2018-2019/computeraidedverification/}{Computer-Aided Formal Verification}: Michaelmas Term 2018  (16 lectures). Has good citations of resources.
+\end{enumerate}
+
+\section{SAT Solvers}
+
+\begin{enumerate}
+\item \href{http://minisat.se/Main.html}{MiniSat}: A popular SAT solver.
+  \item 
+\end{enumerate}
+
+
+
+\section{Competitions}
+
+\begin{enumerate}
+  \item \href{https://satcompetition.github.io/2026/}{SAT Competition 2026}.
+  \item \href{https://github.com/SMT-COMP/smt-comp}{SMT Competition}.
+  \item \href{https://smt-comp.github.io/2026/participants/}{SMT Competition 2026 Participants}.
+  \item \href{https://github.com/SMT-COMP/smt-comp.github.io}{SMT Competition Website}.
+  \item 
+\end{enumerate}
+
+
+\section{Video Lectures}
+
+\href{https://www.youtube.com/playlist?list=PLGyeoukah9Nbd1yRDj3ridE7PtcL91-5u}{Formal Verification Video Lectures}
+
+\chapter{Motivation}
+\label{ch:motivation}
+Formal verification is easiest to justify with failures.  Each case below is a
+small, local logical error that survived testing and stayed invisible until
+the system met an environment it was never analyzed against.  Each also maps
+onto one of the notes' main ideas: arithmetic modeling, finite-table
+equivalence, preconditions, representation invariants, and loop invariants.
+None of these failures needed a heroic theorem prover; each needed a precise
+model and a proof obligation that somebody thought to state.
+
+\section{Patriot Missile Failure}
+\label{sec:patriot}
+On 25 February 1991, a Patriot missile battery defending Dhahran, Saudi
+Arabia, failed to engage an incoming Scud.  The Scud struck a barracks and
+killed 28 soldiers.  The battery had been running continuously for more than
+100 hours, far longer than the short engagements the software had been tested
+for.
+
+The weapon-control computer kept time in tenths of a second using a 24-bit
+fixed-point representation.  The value $1/10$ has no finite binary expansion,
+so the stored value was truncated and the clock accumulated a small error on
+every tick.  The error is tiny per tick but grows linearly with uptime.  The
+GAO's analysis found that after 100 hours the computed time was off by about
+0.34 seconds, which shifted the radar range gate by hundreds of metres.  The
+gate no longer covered the Scud, the radar never acquired it, and the battery
+engaged nothing \cite{patriot-gao}.  The Army's immediate fix was to restart
+the battery periodically.
+
+\paragraph{Formal-verification lesson.}
+The arithmetic is small enough to verify outright: a model of the clock as a
+fixed-point register, a rounding-error bound, and the maximum tolerable gate
+error would yield the longest safe uptime as a theorem rather than a
+deployment note.  But the deeper failure is a missing environment assumption.
+The system was designed for hours of operation, and the requirement to
+restart it was never part of the contract.  This is the trust boundary of
+Chapter~\ref{ch:intro}: the proof is only as strong as the stated model of how
+long the system runs and what it assumes about its own uptime.
+
+\begin{keyidea}
+A rounding error is a specification input, not an implementation detail.  If
+the maximum mission time is an assumption, it belongs in the model, and the
+required restart interval should follow from a proved error bound.
+\end{keyidea}
+
+\section{Pentium I FDIV bug}
+\label{sec:pentium}
+In 1994 Thomas Nicely, a mathematician computing reciprocals while
+investigating Brun's constant, noticed disagreements between the results from
+his Pentium-based computer and independent computations.  The culprit was
+floating-point division: certain operand pairs produced a quotient wrong in
+the fifth significant digit.  Intel initially argued that the error was rare
+enough that ordinary users would never see it, but the public reaction led to
+the first full recall of a microprocessor, and Intel recorded a \$475 million
+pretax charge.
+
+The Pentium divider used a radix-4 SRT algorithm, which chooses each quotient
+digit from a lookup table indexed by the divisor and the partial remainder.
+Five entries in that table were missing, an error introduced when the table
+was generated by a script.  For divisors that hit a missing entry the chosen
+digit was wrong, and the error propagated into the quotient
+\cite{pratt-pentium}.  A lookup table is a finite object: the failure was not
+one of scale but of coverage.
+
+\paragraph{Formal-verification lesson.}
+This is the case where formal methods most clearly could have helped, and
+most clearly did help afterwards.  An equivalence check between the divider
+and a reference algorithm---or an exhaustive check of the table against the
+specified quotient-digit selection---is a finite, automatable proof.  Intel
+invested in exactly this direction; the later theorem-proving verification of
+the Pentium 4 floating-point divider \cite{kaivola-pentium4} is the sequel.
+The shape of the argument is the one in Chapter~\ref{ch:fifo}: a reference
+model, a concrete implementation, and a correspondence proof over all inputs.
+
+\begin{keyidea}
+When a bug lives in a finite lookup table, testing samples it and a proof
+covers it.  Exhaustive equivalence checking of arithmetic datapaths is
+tractable enough that leaving a divider unverified is a choice, not a
+necessity.
+\end{keyidea}
+
+\section{Ariane 5}
+\label{sec:ariane}
+The maiden flight of Ariane 5, flight 501, ended about 37 seconds after
+liftoff on 4 June 1996.  The launcher veered, broke up, and was destroyed
+together with its four Cluster science satellites, at an estimated loss of
+roughly \$370 million.  The Inquiry Board's report \cite{ariane5} is the
+canonical account.
+
+The failure came from the inertial reference system (SRI), whose software had
+been reused unchanged from Ariane 4.  An alignment function computed a
+horizontal-bias value as a 64-bit floating-point number and converted it to a
+16-bit signed integer.  Ariane 4 trajectories kept that value in range;
+Ariane 5's did not.  The conversion overflowed, raised an operand-error
+exception, and the active SRI shut down.  The backup SRI failed the same way,
+and the on-board computer was left with diagnostic data that it interpreted as
+attitude information.  The inquiry board also observed that the exception
+handler in question was meaningful only before launch and should have been
+switched off in flight, and that the code had been justified for Ariane 4
+without re-examining its preconditions for the new vehicle.
+
+\paragraph{Formal-verification lesson.}
+Every line of this story is a precondition.  The conversion was correct under
+an implicit assumption $|BH| < 2^{15}$ that was true of one environment and
+false of the other.  A contract on the conversion, plus a range analysis of
+the trajectory values, turns the assumption into a checked obligation instead
+of folklore.  The notes return to this boundary in Chapter~\ref{ch:dafny}: a
+precondition is the caller's obligation and the callee's assumption, and
+reuse without re-proving it is how an assumption becomes a bug.
+
+\begin{keyidea}
+Reused code carries its old environment with it.  Verify the contract against
+the new environment's ranges, or the proof you inherited is about a different
+system.
+\end{keyidea}
+
+\section{The Millennium Bug}
+\label{sec:y2k}
+For decades, software and data files represented the year with two digits:
+\texttt{95} meant 1995, and \texttt{00} would mean 1900.  The ambiguity between
+1900 and 2000 was harmless until comparisons, sorting, and date arithmetic
+crossed the century boundary.  A pension system could compute a negative age;
+a leap-year calculation could apply 1900's rule (not a leap year) to 2000 (a
+leap year); a record could expire on 1 January 1900.
+
+The remediation effort was enormous.  Systems had to be inventoried, source
+code and data patched, and interfaces re-tested, often for software whose
+specification no longer existed.  Estimates of the worldwide cost ran into
+hundreds of billions of dollars, with roughly \$100 billion in the United
+States alone; the GAO documented the risk across government systems
+\cite{gao-y2k}.  The actual failures were far fewer than feared, which is read
+by some as evidence that the spending was wasted and by others as evidence
+that it worked.  Both readings agree on the technical point: for any given
+system, nobody could say in advance which one it would be.
+
+\paragraph{Formal-verification lesson.}
+The bug is a representation invariant that was never written down: ``the first
+two digits of the year are 19''.  Once the invariant is implicit, every
+program that depends on it is unverified, and finding the dependencies becomes
+archaeology.  A date type with an explicit specification---and a proof that
+comparisons and differences respect it---is exactly what Dafny's datatypes
+(Chapter~\ref{ch:dafny}) make convenient.  The century rollover also reminds
+us that the model boundary includes data on disk, not just code.
+
+\begin{keyidea}
+An undocumented invariant is specification debt.  The expensive part of Y2K
+was not fixing date arithmetic; it was recovering the specifications that
+would have said which arithmetic mattered.
+\end{keyidea}
+
+\section{Java's TimSort bug}
+\label{sec:timsort}
+In 2012 Joshua Bloch, working on Java's core libraries, found that the
+TimSort implementation introduced in Java 7 could throw an
+\texttt{ArrayIndexOutOf\allowbreak BoundsException} on certain inputs.  TimSort is the
+hybrid merge/insertion sort used by Python, Java, Android, and many other
+systems, so a bug in it is a bug in a great deal of infrastructure.  The fix
+was a small guard; the interesting part is why testing had not found it.
+
+TimSort exploits existing runs in the input and merges them under a stack
+discipline.  The stack must satisfy the invariant
+\[
+  r_{i-2} > r_{i-1} + r_i
+  \qquad\text{and}\qquad
+  r_{i-1} > r_i,
+\]
+where \(r_i = runLen[i]\), which bounds the stack depth and keeps merges
+balanced.
+\texttt{mergeCollapse} was supposed to re-establish the invariant after each
+new run, but its loop examined only the top of the stack and could leave a
+violation deeper in the stack.  A later merge then used the wrong run lengths
+and ran past the end of the array.  The invariant had never been proved; the
+code was believed correct because it had passed years of tests, and the
+failing inputs need large arrays with a carefully constructed pattern of runs.
+
+\paragraph{Formal-verification lesson.}
+The later mechanical verification of OpenJDK's sort \cite{degouw-timsort}
+proved the intended invariant, found that \texttt{mergeCollapse} did not
+preserve it, and verified the repaired method.  This is the notes' loop
+invariant story in production: the invariant is the specification, the loop
+body must preserve it, and the exit condition must imply the postcondition.
+It is also the \(k\)-induction story---the property is not inductive without
+the full stack invariant---and it is the shape of the exercise in
+Appendix~\ref{app:exercises} and of lab 03.
+
+\begin{keyidea}
+A loop invariant that is checked only at the top of the stack is not an
+invariant.  State it, prove preservation for every iteration, and let the
+machine check the cases that random testing will never build.
+\end{keyidea}
+
 \part{Foundations}
+\label{part:foundations}
+This part develops the vocabulary used everywhere else: transition systems,
+traces, invariants, environment assumptions, and their SystemVerilog encoding.
+It is the only part that is purely about RTL semantics, and the later parts
+reuse its definitions at the solver and program levels.
+
 \chapter{Introduction}
+\label{ch:intro}
 
 \section{Why formal verification}
 A simulation checks behaviors that a testbench happens to stimulate.  A
@@ -87,15 +416,47 @@ formal proof checks \emph{all} behaviors allowed by a mathematical model.
 For small control/protocol blocks, formal verification is especially
 effective because the state space is finite but the corner cases are
 combinatorially easy to miss: a FIFO boundary, a stalled handshake, or an
-arbiter transition under simultaneous requests.
+arbiter transition under simultaneous requests.  The theory is the standard
+one of model checking and satisfiability \cite{clarke,biere}; the presentation
+here is specialised to small RTL blocks and their solvers.
 
 The workflow in this repository is deliberately narrow:
-\begin{itemize}
+\begin{enumerate}
   \item design a small synchronous block in SystemVerilog;
   \item state its contract as assumptions, assertions, and covers;
   \item check it with Yosys/\texttt{sby};
   \item record the claim and evidence.
-\end{itemize}
+\end{enumerate}
+
+\section{Three levels of verification}
+It is easy to treat a model checker as a black box: write an assertion, press
+a button, receive a green tick.  These notes deliberately open the box.  The
+same logical question appears at three levels.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.12\textwidth}
+                >{\raggedright\arraybackslash}p{0.25\textwidth}
+                >{\raggedright\arraybackslash}p{0.25\textwidth}
+                >{\raggedright\arraybackslash}p{0.27\textwidth}}
+\toprule
+Level & Object proved & Tool & Failure artifact \\
+\midrule
+Solver & a formula is unsatisfiable (or a model exists) & Z3 & model, unsat core, \texttt{unknown} \\
+Program & a method satisfies its contract for all inputs & Dafny & failed proof obligation, counterexample state \\
+RTL & every trace of a transition system is safe & Yosys + Sby & VCD counterexample trace \\
+\bottomrule
+\end{tabular}
+\caption{The three verification levels used in these notes.}
+\end{table}
+
+The levels are not independent.  An RTL model checker translates a bounded
+trace question into a bit-vector formula and hands it to an SMT solver; a
+Dafny verifier translates contracts and invariants into verification
+conditions and hands them to the same kind of solver.  Understanding the
+solver level explains why bit-widths, quantifiers, and array indices change
+proof time; understanding the program level explains why a loop invariant is
+the same idea as a strengthening invariant in RTL.
 
 \section{The formal claim}
 Every result should be read as a precise claim of the form
@@ -134,16 +495,61 @@ assumptions and is not the main proof target here.
 
 \section{Separation of concerns}
 The repository keeps SystemVerilog and Yosys roles separate:
-\begin{itemize}
-  \item \textbf{SystemVerilog RTL} defines the DUT.
-  \item \textbf{SystemVerilog formal harness} defines properties.
-  \item \textbf{Sby} defines how the model checker runs.
-  \item \textbf{Makefile/scripts} define the command interface.
-\end{itemize}
+\begin{enumerate}
+  \item \emph{SystemVerilog RTL} defines the DUT.
+  \item \emph{SystemVerilog formal harness} defines properties.
+  \item \emph{Sby} defines how the model checker runs.
+  \item \emph{Makefile/scripts} define the command interface.
+\end{enumerate}
 This separation makes proofs auditable: a reader can see whether a behavior is
 required by the DUT, assumed by the environment, asserted as an obligation, or
 merely configured as a tool run.
+
+\section{Trust boundaries}
+A formal proof is a chain of trust.  At each link the claim is only as strong
+as the link itself, and the honest answer to ``is it proved?'' always names
+the boundary.
+
+\begin{enumerate}
+  \item \textbf{Model boundary.} The RTL is assumed to be the design.  If the
+        RTL omits a pipeline register, a clock-domain crossing, or an
+        unmodelled latch, the proof says nothing about the real block.
+  \item \textbf{Environment boundary.} Assumptions restrict the inputs.  An
+        assumption that is stronger than the real protocol can make a false
+        design pass (vacuity).
+  \item \textbf{Property boundary.} Only the stated properties are proved.
+        A correct proof of ``no double grant'' does not prove ``no lost
+        request''.
+  \item \textbf{Method boundary.} BMC is bounded; induction may need
+        strengthening; PDR proves safety, not liveness.  A passing task must
+        be read with its mode and depth.
+  \item \textbf{Tool boundary.} The solver, the frontend, and the elaboration
+        script are trusted.  This is why evidence records include versions and
+        the exact command.
+\end{enumerate}
+
+The same discipline applies to Dafny and Z3.  In Dafny the model boundary is
+the method body, the environment boundary is the precondition, and the trust
+boundary is any \texttt{assume} or \texttt{\{:axiom\}}.  In Z3 the model
+boundary is the encoding, and the solver's ``unsat'' is relative to the
+formula that was actually sent.
+
+\section{Notation}
+We write \(s \models P\) for ``state \(s\) satisfies predicate \(P\)'' and
+\(\tau \models \varphi\) for ``trace \(\tau\) satisfies temporal formula
+\(\varphi\)''.  A primed variable \(x'\) denotes the value of \(x\) in the
+next state.  The notation \(\mathit{push}\) and \(\mathit{pop}\) always mean
+a completed handshake,
+\[
+  \mathit{push} = \mathit{in\_valid}\land\mathit{in\_ready},
+  \qquad
+  \mathit{pop} = \mathit{out\_valid}\land\mathit{out\_ready},
+\]
+not merely an asserted valid bit.  This distinction is the source of many
+subtle FIFO and skid-buffer mistakes.
+
 \chapter{Synchronous hardware as transition systems}
+\label{ch:transitions}
 
 \section{State, inputs, and transitions}
 We model a synchronous design as a transition system
@@ -237,7 +643,80 @@ A counterexample to a safety property is a finite prefix
 \]
 BMC produces exactly such a prefix.  It is the most useful debugging artifact in
 formal verification because it is an executable explanation, not just a ``fail''.
+
+\section{Moore and Mealy views}
+A synchronous block can be presented in two equivalent ways.  A
+\emph{Moore} machine makes outputs a function of the state alone,
+\[
+  y = \lambda(s),
+\]
+while a \emph{Mealy} machine lets outputs depend on the current input as well,
+\[
+  y = \lambda(s, x).
+\]
+Most ready/valid RTL is naturally Mealy at the combinational boundary
+(\texttt{out\_valid} and \texttt{in\_ready} may depend on \texttt{out\_ready}
+and \texttt{in\_valid}) but Moore with respect to registered state.  The
+distinction matters when writing properties: a combinational output may change
+in the same cycle as an input, while a registered output can only change after
+a clock edge.
+
+\section{Traces, prefixes, and reachability}
+For a finite trace prefix \(s_0,\ldots,s_k\), write
+\[
+  \tau_{[0,k]} \models P
+  \quad\Longleftrightarrow\quad
+  \forall i\in\{0,\ldots,k\}.\ P(s_i).
+\]
+A safety property is \emph{prefix-closed}: if an infinite trace violates it,
+some finite prefix already violates it.  This is exactly why BMC can find
+safety bugs with a finite unrolling.
+
+Reachability can be defined iteratively:
+\[
+  R_0 = \mathrm{Init},
+  \qquad
+  R_{i+1} = R_i \cup \{s' \mid \exists s\in R_i.\ T(s,s')\}.
+\]
+Then \(\mathrm{Reach}(M)=\bigcup_{i\ge 0} R_i\).  For finite-state designs this
+sequence stabilizes, which is the theoretical basis of explicit-state model
+checking.  Symbolic methods avoid enumerating \(R_i\) and instead represent
+sets of states as formulas.
+
+\section{Refinement and simulation}
+A specification is often another transition system \(M_{\mathrm{spec}}\), not
+a single predicate.  We say \(M_{\mathrm{impl}}\) \emph{refines}
+\(M_{\mathrm{spec}}\) if every observable behavior of the implementation is
+allowed by the specification.  A standard sufficient condition is a
+\emph{simulation relation} \(\alpha\subseteq S_{\mathrm{impl}}\times
+S_{\mathrm{spec}}\) such that
+\[
+  \mathrm{Init}_{\mathrm{impl}}(s) \Rightarrow
+    \exists t.\ \mathrm{Init}_{\mathrm{spec}}(t)\land \alpha(s,t),
+\]
+\[
+  \alpha(s,t)\land T_{\mathrm{impl}}(s,s') \Rightarrow
+    \exists t'.\ T_{\mathrm{spec}}(t,t')\land \alpha(s',t').
+\]
+The FIFO shadow model in Part~III is a refinement proof in this sense: the
+shadow queue is the specification state, and the observable port behavior is
+the refinement relation.  Dafny's abstract FIFO and class implementation in
+Part~II express the same idea in program notation.
+
+\section{The strongest invariant}
+For a fixed transition system and initial set, the set of reachable states is
+itself an invariant, and it is the strongest one: every other invariant
+contains it.  It is usually not expressible compactly.  The practical problem
+of invariant synthesis is to find a compact predicate \(I\) with
+\[
+  \mathrm{Reach}(M)\subseteq I\subseteq P,
+\]
+so that \(I\) is inductive and implies the target property.  Strengthening a
+property is therefore not a hack; it is the search for a sufficiently precise
+over-approximation of reachability.
+
 \chapter{Properties, assumptions, and SystemVerilog encoding}
+\label{ch:sva}
 
 \section{From mathematics to SVA}
 The mathematical proof obligation is separated into three kinds of formulas.
@@ -286,6 +765,41 @@ satisfies \(p\), cycle \(i+1\) must satisfy \(q\).  Care is needed in the first
 cycle after reset because \texttt{\$past} may be undefined; \texttt{disable iff}
 and explicit reset assumptions are the usual guard.
 
+\subsection*{The operator zoo}
+The following table is the subset that covers almost all protocol properties.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.20\textwidth}
+                >{\raggedright\arraybackslash}p{0.36\textwidth}
+                >{\raggedright\arraybackslash}p{0.36\textwidth}}
+\toprule
+Operator & Meaning & Typical use \\
+\midrule
+\texttt{|->} & overlapping implication: consequent starts in the same cycle & combinational consequence of a handshake \\
+\texttt{|=>} & non-overlapping: consequent starts in the next cycle & registered response, stability \\
+\texttt{\#\#n} & delay by \(n\) sampled cycles & pipeline latency, fixed response time \\
+\texttt{\#\#[a:b]} & delay in a range & variable latency \\
+\texttt{[*n]} & consecutive repetition & held-valid for \(n\) cycles \\
+\texttt{[\textasteriskcentered]} & unbounded repetition & liveness-style ``eventually'' \\
+\texttt{\$past(x)} & value of \(x\) one cycle ago & edge detection, stability \\
+\texttt{\$stable(x)} & \(x\) unchanged since last cycle & payload under backpressure \\
+\texttt{\$rose(x)} & \(x\) is 1 now and 0 last cycle & request arrival \\
+\texttt{disable iff (r)} & property is disabled while \(r\) & reset guard \\
+\bottomrule
+\end{tabular}
+\caption{Core SVA operators and their protocol meaning.}
+\end{table}
+
+For example, a two-cycle response is
+\[
+  \texttt{req} \mid\!\Rightarrow \texttt{\#\#1 gnt},
+\]
+which says: if \texttt{req} is high in cycle \(i\), then \texttt{gnt} must be
+high in cycle \(i+2\) (one full cycle of delay after the next edge).  A
+one-cycle registered response is \texttt{req |=> gnt}.  Getting this
+off-by-one right is the most common source of false counterexamples.
+
 \section{Immediate assertions}
 Immediate assertions are useful for reset-state checks:
 \begin{lstlisting}[language=SystemVerilog]
@@ -308,6 +822,19 @@ end
 Mathematically this restricts traces to those where a stalled transfer keeps its
 valid and payload stable.  Without this assumption, a counterexample may blame
 the DUT for an illegal input sequence.
+
+\section{The shape of a vacuity check}
+Write the proof obligation as \(A \Rightarrow P\).  Vacuity means that the
+antecedent is too strong: there is no trace satisfying \(A\) in which \(P\) is
+interesting.  A practical test is to conjoin a \emph{witness} \(C\) that should
+be reachable and ask for a cover of \(A\land C\).  If the cover is unreachable,
+either the design cannot reach the scenario or the assumptions exclude it; in
+both cases the proof of \(A\Rightarrow P\) deserves scrutiny.
+
+A stronger, property-specific notion is \emph{mutant vacuity}: replace a
+subexpression of \(P\) with a fresh variable and check that the property can
+still fail.  If no mutant can fail, \(P\) is not constraining the design.  The
+repository uses covers as the lightweight version of this idea.
 
 \section{Vacuity}
 An assumption set \(A\) is \emph{vacuous} for a property if it rules out all
@@ -340,11 +867,27 @@ c_stall: cover property (@(posedge clk) disable iff (!rst_n)
 asks the solver for a witness trace.  It does not prove safety.  It proves that
 the model and assumptions still permit a meaningful scenario.  Good cover sets
 include at least one normal-case and one stress-case behavior per protocol.
+\section{Safety versus liveness}
+A safety property says that nothing bad ever happens; a liveness property says
+that something good eventually happens.  Formally, safety properties are
+prefix-closed, while liveness properties are not: no finite prefix can refute
+``eventually granted''.
+
+The examples in this repository are safety properties.  Liveness requires
+fairness assumptions (for example, ``a continuously requesting client is
+eventually served'') and a proof engine that reasons about infinite traces.
+Bounded model checking cannot prove liveness; it can only find finite
+counterexamples to bounded-response properties.  This is why ``no starvation''
+is listed as a limitation of the fixed-priority arbiter rather than as a
+proved property.
+
 \chapter{Bounded checking, induction, and strengthening}
+\label{ch:bmc}
 
 \section{Bounded model checking}
-Given a bound \(k\), BMC asks whether a bad state is reachable in at most \(k\)
-steps:
+Bounded model checking was introduced as a SAT-based alternative to BDD
+reachability \cite{bmc}.  Given a bound \(k\), BMC asks whether a bad state is
+reachable in at most \(k\) steps:
 \[
   \mathrm{BMC}(M,P,k) := \mathrm{Init}(s_0)\land \bigwedge_{i=0}^{k-1} T(s_i,s_{i+1})
   \land \bigvee_{i=0}^{k} \lnot P(s_i).
@@ -356,12 +899,74 @@ If it is unsatisfiable, there is no violation within depth \(k\).
 If \(\mathrm{BMC}(M,P,k)\) is satisfiable, then \(P\) is not an invariant of \(M\).
 \end{proposition}
 
+\begin{proof}
+A satisfying assignment gives values \(s_0,\ldots,s_k\) with
+\(s_0\in\mathrm{Init}\), \(T(s_i,s_{i+1})\), and \(\lnot P(s_j)\) for some
+\(j\le k\).  The prefix \(s_0,\ldots,s_j\) is a legal trace reaching a bad
+state, so \(P\) is not an invariant.
+\end{proof}
+
 \begin{proposition}[BMC incompleteness for proofs]
 If \(\mathrm{BMC}(M,P,k)\) is unsatisfiable, \(P\) may still fail at some depth \(>k\).
 \end{proposition}
 
+\begin{proof}[Proof sketch]
+Take a counter \(\mathrm{Init}=\{0\}\), \(T(c,c')=(c'=c+1 \bmod 8)\), and
+\(P(c)=(c\ne 7)\).  For \(k<7\) the bad state is unreachable, so BMC is
+unsatisfiable; at \(k=7\) it is reachable.  Unsat at one depth therefore says
+nothing about deeper depths.
+\end{proof}
+
 This is why BMC is an excellent bug-finding tool and a weak proof method unless
 combined with a completeness threshold (not used in these notes).
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[>=Latex,node distance=20mm,
+  st/.style={draw,rounded corners,minimum width=17mm,minimum height=8mm}]
+  \node[st] (s0) {\(s_0\)};
+  \node[st,right=of s0] (s1) {\(s_1\)};
+  \node[right=8mm of s1] (dots) {\(\cdots\)};
+  \node[st,right=8mm of dots] (sk) {\(s_k\)};
+  \draw[->] (s0) -- node[above,font=\scriptsize]{\(T\)} (s1);
+  \draw[->] (s1) -- (dots);
+  \draw[->] (dots) -- node[above,font=\scriptsize]{\(T\)} (sk);
+  \node[below=6mm of s0,font=\scriptsize,align=center] {\(\mathrm{Init}\)};
+  \node[below=6mm of sk,font=\scriptsize,align=center,text=red!70!black] {\(\lnot P\)};
+\end{tikzpicture}
+\caption{BMC unrolls \(k\) copies of the transition relation and asks whether
+the last state (or any earlier state) can violate \(P\).}
+\label{fig:bmc-unroll}
+\end{figure}
+
+\section{Choosing a BMC depth}
+Depth is not a measure of confidence; it is a bound on the number of clock
+cycles searched.  Useful heuristics:
+\begin{itemize}
+  \item start with a depth slightly larger than the longest documented
+        protocol latency (a handshake plus one response, a FIFO drain, an
+        arbiter round);
+  \item if the property has a known ``distance to failure'', add a margin;
+  \item if BMC passes but the design is small, run \texttt{prove} to remove the
+        depth question entirely;
+  \item if a property is a bounded-response property, the bound belongs in the
+        property, not only in the tool depth.
+\end{itemize}
+For a counter that counts to \(N\), a depth of \(N+1\) is needed to see the
+wrap; for a FIFO of depth \(D\), filling and draining takes about \(2D\)
+transfers.  These numbers are properties of the design, not of the solver.
+
+\section{SAT versus SMT}
+At the bottom, a model checker produces a Boolean formula.  A SAT solver
+decides propositional satisfiability.  An SMT solver decides satisfiability
+\emph{modulo theories}: bit-vectors, arrays, integer arithmetic, uninterpreted
+functions.  \texttt{smtbmc z3} uses the SMT view, which preserves word-level
+structure and produces compact formulas.  \texttt{abc pdr} works on the bit-level
+And-Inverter Graph, which is efficient for pure Boolean reachability.
+
+Neither is universally better.  Word-level SMT is natural for counters,
+payloads, and memories; bit-level SAT is natural for control-heavy state
+machines.  A robust flow may try both engines for hard properties.
 
 \section{1-induction}
 The 1-step inductive proof attempts to prove:
@@ -393,7 +998,27 @@ Example pattern:
 This is not a design bug; it is a weak invariant.  The fix is to strengthen
 \(P\) to \(P \land I\), where \(I\) excludes unreachable junk states.
 
-\section{\(k\)-induction}
+\section{Strengthening invariants}
+Suppose the target property is \(P\).  A strengthening invariant is \(I\) such
+that \(P\land I\) is inductive:
+\[
+  \mathrm{Init}\Rightarrow P\land I,
+  \qquad (P\land I\land T) \Rightarrow (P'\land I').
+\]
+Useful invariants in this repository's examples are:
+\begin{itemize}
+  \item \textbf{Skid buffer:} \(\mathit{skid\_valid} \Rightarrow \mathit{out\_valid}\), and
+        \(\mathit{in\_ready} = \lnot\mathit{skid\_valid} \lor \mathit{out\_ready}\).
+        The block may accept a new item while a skid item exists only when the
+        output is draining in the same cycle.
+  \item \textbf{FIFO:} count bounds, pointer range, empty/full flag equivalence, count-step relation.
+  \item \textbf{Arbiter:} busy iff some grant, grant implies request, state encoding consistency.
+\end{itemize}
+
+Strengthening is not decoration; it is the mathematical explanation of why the
+state machine cannot reach the bad case.
+
+\section{\texorpdfstring{\(k\)-induction}{k-induction}}
 \(k\)-induction generalizes the inductive step.  A common form is:
 \[
   \mathrm{Init}(s_0)\land \bigwedge_{i=0}^{j-1}T(s_i,s_{i+1}) \Rightarrow P(s_j)
@@ -415,28 +1040,807 @@ Practical rule:
 
 \section{When induction is hard: PDR}
 If the strengthened invariant is not obvious, a property-directed reachability
-(PDR) engine can construct it automatically.  In this repository the case-study
-\texttt{prove} tasks use \texttt{abc pdr}, while the mini examples keep
-\texttt{smtbmc} so the induction failure is visible.  PDR is a safety-only
+(PDR) engine can construct it automatically \cite{pdr}.  In this repository the
+case-study \texttt{prove} tasks use \texttt{abc pdr}, while the mini examples
+keep \texttt{smtbmc} so the induction failure is visible.  PDR is a safety-only
 algorithm: it proves that a bad state is unreachable, but it does not prove
 liveness.
 
-\section{Strengthening invariants}
-Suppose the target property is \(P\).  A strengthening invariant is \(I\) such
-that \(P\land I\) is inductive:
+\paragraph{How PDR/IC3 works.}
+PDR maintains a sequence of frames
 \[
-  \mathrm{Init}\Rightarrow P\land I,
-  \qquad (P\land I\land T) \Rightarrow (P'\land I').
+  \mathrm{Init} \subseteq F_0 \subseteq F_1 \subseteq \cdots \subseteq F_k
+  \subseteq P,
 \]
-Useful invariants in this repository's examples are:
+where \(F_i\) over-approximates the states reachable in at most \(i\) steps.
+The algorithm repeatedly tries to find a bad state in \(F_k\).  If it finds one,
+it traces a counterexample backward through the frames.  If the trace cannot be
+extended to the initial states, PDR learns a clause that blocks the bad state,
+adds it to the earlier frames, and generalizes it.  If the trace does reach
+\(\mathrm{Init}\), the design has a real counterexample.  When two consecutive
+frames become equal, the fixed point is an inductive invariant and the property
+is proved.
+
+The important practical consequence is that PDR can prove properties that are
+not 1-inductive \emph{without hand-written strengthening}.  It is, however,
+sensitive to the state encoding and can be much slower on arithmetic-heavy
+designs than SMT-based induction.  This is why the toolchain exposes engine
+choice per task rather than picking one globally.
+
+\part{Specification and solver foundations}
+\label{part:solvers}
+This part descends one level below the RTL flow.  The Z3 chapter treats the
+solver as a satisfiability engine and shows how a bounded proof obligation
+becomes an SMT query; the Dafny chapter treats a program verifier and shows how
+contracts and loop invariants become verification conditions for the same kind
+of solver.  Read them in this order: solver first, program verifier second.
+
+\chapter{Z3 and SMT: the solver under the hood}
+\label{ch:z3}
+
+\section{From SAT to SMT}
+A propositional formula over Boolean variables is decidable by SAT.  An
+SMT formula adds \emph{theories}: fixed-width bit-vectors, arrays, integer and
+real arithmetic, uninterpreted functions.  The solver combines a SAT core with
+theory solvers, which is why it can reason about a 32-bit adder and an array
+update in the same query \cite{z3}.
+
+The possible answers are:
 \begin{itemize}
-  \item \textbf{Skid buffer:} $\lnot \mathit{skid\_valid} \lor \mathit{out\_valid}$; ready means no skid.
-  \item \textbf{FIFO:} count bounds, pointer range, empty/full flag equivalence, count-step relation.
-  \item \textbf{Arbiter:} busy iff some grant, grant implies request, state encoding consistency.
+  \item \texttt{sat}: there is an assignment satisfying the formula;
+  \item \texttt{unsat}: no assignment satisfies it;
+  \item \texttt{unknown}: the solver could not decide (often due to
+        quantifiers, nonlinear arithmetic, or a timeout).
+\end{itemize}
+For a proof, we negate the claim and ask for unsatisfiability.  \(P\) is valid
+if and only if \(\lnot P\) is unsatisfiable.  This is the single most important
+encoding fact in the whole toolchain.
+
+\section{SMT-LIB essentials}
+SMT-LIB 2 is the textual interface \cite{smtlib}.  A query has four parts:
+\begin{enumerate}
+  \item a logic (\texttt{set-logic});
+  \item declarations of sorts, constants, and functions;
+  \item assertions;
+  \item a check command and optional model/core queries.
+\end{enumerate}
+\begin{lstlisting}[language=SMTLIB]
+(set-logic QF_LIA)
+(declare-const x Int)
+(assert (>= x 0))
+(assert (= (+ x 1) 3))
+(check-sat)
+(get-model)
+\end{lstlisting}
+The prefix \texttt{QF\_} means quantifier-free; \texttt{LIA} means linear
+integer arithmetic.  Using a logic that is too weak for the formula is an
+error; using one that is too strong may hurt performance.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.22\textwidth}
+                >{\raggedright\arraybackslash}p{0.30\textwidth}
+                >{\raggedright\arraybackslash}p{0.36\textwidth}}
+\toprule
+Command & Meaning & Notes \\
+\midrule
+\texttt{set-logic} & select theory combination & must cover all operators used \\
+\texttt{declare-const} & introduce a constant & typed \\
+\texttt{declare-fun} & introduce a function & arity and sorts \\
+\texttt{assert} & add a constraint & conjunction of all assertions \\
+\texttt{check-sat} & decide satisfiability & \texttt{sat}/\texttt{unsat}/\texttt{unknown} \\
+\texttt{get-model} & print a satisfying assignment & only after \texttt{sat} \\
+\texttt{get-value} & evaluate terms in the model & only after \texttt{sat} \\
+\texttt{get-unsat-core} & print the used assertions & requires the option \\
+\texttt{push}/\texttt{pop} & incremental scopes & useful for exploration \\
+\bottomrule
+\end{tabular}
+\caption{Core SMT-LIB commands.}
+\end{table}
+
+\section{Theories and what they buy}
+\paragraph{Uninterpreted functions (EUF).}
+An uninterpreted sort and function have no definition, only congruence:
+\[
+  a = b \Rightarrow f(a) = f(b).
+\]
+This is surprisingly powerful for modeling pointers, addresses, or abstract
+identifiers without committing to a representation.
+
+\paragraph{Linear arithmetic.}
+Constraints such as \(x + 2y \le 7\) are decided by the simplex method and
+integer reasoning.  Nonlinear multiplication of variables is a different
+problem and can return \texttt{unknown}.
+
+\paragraph{Bit-vectors.}
+A bit-vector of width \(w\) is a machine word.  Operations are modular:
+\texttt{bvadd} wraps, \texttt{bvult} is unsigned comparison, and \texttt{bvslt}
+is signed.  This is the natural theory for RTL.  A common bug is using the
+wrong signedness: \texttt{bvult} and \texttt{bvslt} disagree exactly when the
+top bit is set.
+
+\paragraph{Arrays.}
+An array is a total function from index sort to element sort.  The axioms are
+read-over-write:
+\[
+  \mathit{select}(\mathit{store}(a,i,v),i) = v,
+  \qquad
+  i \neq j \Rightarrow \mathit{select}(\mathit{store}(a,i,v),j) = \mathit{select}(a,j).
+\]
+Symbolic array indices are expensive because every read may depend on every
+write.  This is why the FIFO proof uses constant indices.
+
+\section{Quantifiers and triggers}
+A quantified formula is not decided by the core theories; the solver uses
+\emph{instantiation}.  For
+\[
+  \forall x.\ P(x) \Rightarrow Q(x),
+\]
+the solver looks for ground terms matching a \emph{trigger} (pattern) and
+instantiates the quantifier.  Good triggers keep the search focused; bad or
+missing triggers cause either instantiation loops or a weak set of instances,
+and the result is often \texttt{unknown}.
+
+Practical rules:
+\begin{itemize}
+  \item keep quantifiers out of the hot path of an RTL encoding;
+  \item provide triggers that mention all relevant function symbols;
+  \item prefer finite unrollings for hardware, where the state space is finite;
+  \item if a proof needs induction, let the model checker perform it rather
+        than encoding an inductive quantifier by hand.
 \end{itemize}
 
-Strengthening is not decoration; it is the mathematical explanation of why the
-state machine cannot reach the bad case.
+\section{Encoding a transition system}
+A bounded reachability query is a conjunction of transition constraints.
+For a state \(s=(x_1,\ldots,x_m)\) and a transition relation \(T\), unroll
+\[
+  \mathrm{Init}(s_0)
+  \land \bigwedge_{i=0}^{k-1} T(s_i,s_{i+1})
+  \land \bigvee_{i=0}^{k} \lnot P(s_i).
+\]
+The solver returns a model, which is a counterexample trace, or \texttt{unsat},
+which means no violation within \(k\) steps.
+
+The hand-unrolled counter in \codepath{code/z3/smt2/07_bmc_counter_buggy.smt2}
+is the smallest useful instance.  Its fixed twin wraps at 6, so the bad state
+is unreachable and the query is unsatisfiable.
+
+\lstinputlisting[language=SMTLIB]{../code/z3/smt2/07_bmc_counter_buggy.smt2}
+
+The model returned by Z3 is a sequence of bit-vector values:
+\begin{lstlisting}
+sat
+((s0 #b000)
+ (s1 #b001)
+ ...
+ (s7 #b111))
+\end{lstlisting}
+That is exactly the kind of trace Sby renders as a VCD.
+
+
+\section{A worked example: Sudoku as SAT}
+\label{sec:sudoku}
+A Sudoku is a decision problem in disguise, and it is a good place to see the
+SAT layer that Z3 sits on.  The grid has 81 cells, each holds a value from 1
+to 9, every row, column, and \(3\times3\) box holds each value exactly once,
+and the clues fix some cells.  A completed grid is a model, a partial grid is
+a set of unit clauses, and a contradictory grid is an unsatisfiable formula.
+
+Write \(x_{rcv}\) for ``cell \((r,c)\) has value \(v\)''.  The rules are four
+constraint families,
+\begin{align*}
+  &\bigvee_{v} x_{rcv},
+   \quad \lnot x_{rcv} \lor \lnot x_{rcw} \ (v\neq w)
+   && \text{one value per cell},\\
+  &\bigvee_{c} x_{rcv} && \text{value \(v\) once in row \(r\)},\\
+  &\bigvee_{r} x_{rcv} && \text{value \(v\) once in column \(c\)},\\
+  &\bigvee_{(r,c)\in B} x_{rcv} && \text{value \(v\) once in box \(B\)},
+\end{align*}
+together with the unit clauses for the clues.  The Boolean encoding has
+\(9^3=729\) variables.  For the 30-clue puzzle in
+\codepath{code/z3/smt2/09_sudoku.smt2}, the minimal CNF has \(3270\) clauses:
+\(81\cdot(1+36)\) exactly-one clauses, \(3\cdot81\) at-least-one clauses for
+rows, columns, and boxes, and \(30\) unit clauses.  The sibling file
+\codepath{10_sudoku_unsat.smt2} adds a second 5 to row 0 and returns
+\texttt{unsat}: a failed search is a proof that no grid satisfies the clues.
+
+The same puzzle in SMT-LIB is shorter to write, because the integer theory
+supplies the domain and \texttt{distinct} supplies the all-different
+constraints.  A complete \(4\times4\) instance---the one in lab
+07---shows the shape:
+\begin{lstlisting}[language=SMTLIB]
+(set-logic QF_LIA)
+(declare-const c00 Int) (declare-const c01 Int) (declare-const c02 Int) (declare-const c03 Int)
+(declare-const c10 Int) (declare-const c11 Int) (declare-const c12 Int) (declare-const c13 Int)
+(declare-const c20 Int) (declare-const c21 Int) (declare-const c22 Int) (declare-const c23 Int)
+(declare-const c30 Int) (declare-const c31 Int) (declare-const c32 Int) (declare-const c33 Int)
+; Domain: every cell is 1..4.
+(assert (and (<= 1 c00) (<= c00 4) (<= 1 c01) (<= c01 4)
+             (<= 1 c02) (<= c02 4) (<= 1 c03) (<= c03 4)))
+...
+; Rows, columns, and 2x2 boxes.
+(assert (distinct c00 c01 c02 c03))
+(assert (distinct c00 c10 c20 c30))
+(assert (distinct c00 c01 c10 c11))
+...
+; Clues.
+(assert (= c00 1)) (assert (= c03 4)) (assert (= c13 2))
+(assert (= c21 1)) (assert (= c30 4)) (assert (= c33 1))
+(check-sat)
+(get-model)
+\end{lstlisting}
+The \texttt{\dots} lines abbreviate the remaining domain, row, column, and box
+constraints; the full \(9\times9\) file spells all of them out.
+
+The SMT answer is still produced by a SAT engine.  Z3 reduces the formula to a
+propositional core (by bit-blasting or by theory reasoning) and runs a
+conflict-driven clause-learning (CDCL) SAT solver on it.  The classic
+alternative is the much smaller DPLL procedure:
+\begin{algo}[htbp]
+\caption{DPLL with unit propagation}
+\begin{enumerate}
+  \item \emph{Unit propagation}: if a clause has exactly one unassigned
+        literal, assign it true; if a clause has none, the branch conflicts.
+  \item \emph{Decision}: pick an unassigned literal and try both polarities.
+  \item Repeat until every clause is satisfied (a model) or every branch
+        conflicts (unsatisfiable).
+\end{enumerate}
+\end{algo}
+DPLL is complete: it terminates with a model or with a proof that none
+exists.  \codepath{code/z3/python/04_sudoku.py} implements it on the CNF
+above with no solver library at all, and prints the solved grid.
+
+One encoding lesson carries back to RTL.  The redundant at-most-one clauses
+for rows, columns, and boxes are logically implied by the cell constraints,
+but adding them lets unit propagation solve this puzzle with no decisions.
+Encoding strength and solver strength are separate terms in the proof-cost
+equation---which is exactly why the RTL harnesses spell out invariants that a
+solver could in principle derive.
+
+Lab 07 in \codepath{labs/tau/07_sudoku_sat.tau} runs the SMT-LIB, z3py, and
+DPLL versions side by side.
+
+\section{Models and unsat cores}
+A model is a witness.  An unsat core is a \emph{reason}: a subset of the
+assertions that is already inconsistent.  Cores are useful when a large
+environment model fails to verify: the core names the assumptions that
+conflict.
+
+The example \codepath{code/z3/smt2/02_unsat_core.smt2} names three assertions
+and asks which are used:
+\begin{lstlisting}[language=SMTLIB]
+(set-option :produce-unsat-cores true)
+(assert (! (distinct a b) :named ab))
+(assert (! (= b c) :named bc))
+(assert (! (= a c) :named ac))
+(check-sat)
+(get-unsat-core)
+\end{lstlisting}
+Z3 reports \texttt{ab}, \texttt{bc}, \texttt{ac}.  In a hardware setting, the
+core might instead be a set of assumptions that cannot hold simultaneously,
+which is a vacuity warning.
+
+\section{Incremental solving}
+\texttt{push} and \texttt{pop} let a script explore several queries while
+keeping shared declarations and learned clauses.  This is how an interactive
+proof or a parameter sweep avoids restarting the solver.  The Python example
+\codepath{code/z3/python/02_incremental.py} pushes a contradiction, checks
+\texttt{unsat}, pops it, and checks satisfiability again.
+
+\section{The Python API}
+The Python bindings expose the same solver with operator overloading:
+\begin{lstlisting}[language=Python]
+from z3 import BitVecs, Solver, sat
+a, b = BitVecs("a b", 8)
+s = Solver()
+s.add(a + b < a)        # unsigned wrap-around
+assert s.check() == sat
+print(s.model())
+\end{lstlisting}
+For RTL-style reasoning, the important habit is to build expressions
+symbolically and only call \texttt{check} once.  Repeatedly constructing new
+solvers inside a loop is a common performance mistake.
+
+\section{A tiny BMC engine}
+\lstinputlisting[language=Python]{../code/z3/python/03_bmc.py}
+
+The script parameterizes the step function and the depth, unrolls the
+transition relation into a list of state variables, and asks for a bad final
+state.  The buggy counter reaches 7 in seven steps; the fixed counter does not.
+This is BMC reduced to its essentials: initialization, unrolling, bad-state
+constraint, and a model.
+
+\section{Performance pitfalls}
+\begin{itemize}
+  \item \textbf{Bit-widths.} A 64-bit multiplier is much harder than a 16-bit
+        one.  Keep payload widths realistic.
+  \item \textbf{Symbolic indices.} Reading an array at a symbolic index
+        creates a case split over all writes.  Constant indices are cheaper.
+  \item \textbf{Nonlinear arithmetic.} Multiplication of two variables is not
+        in linear arithmetic; expect \texttt{unknown} or slow answers.
+  \item \textbf{Quantifiers.} They are the main source of \texttt{unknown}.
+        Prefer finite unrolling.
+  \item \textbf{Unsat cores in the hot loop.} Producing cores has a cost;
+        enable them only when debugging.
+  \item \textbf{Re-solving.} Reuse one solver with push/pop when the
+        declarations are shared.
+\end{itemize}
+
+\section{Trust and proof certificates}
+An \texttt{unsat} answer is relative to the formula and to the solver's
+correctness.  Z3 can emit proofs for some theories, but the RTL flow normally
+trusts the solver binary and records its version.  This is acceptable for
+engineering use but should be stated in the evidence record.  The same is true
+of the Yosys frontend and of Dafny's translation to Boogie.
+
+A useful sanity check is \emph{differential solving}: run the same query with a
+second solver or with a different logic/encoding.  If the answers disagree,
+the encoding is suspect.  For hardware, a second engine (SAT-based PDR versus
+SMT-based BMC) provides a similar cross-check.
+
+\section{Z3 and Sby side by side}
+\begin{table}[h]
+\centering
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.22\textwidth}
+                >{\raggedright\arraybackslash}p{0.36\textwidth}
+                >{\raggedright\arraybackslash}p{0.36\textwidth}}
+\toprule
+Aspect & Z3 alone & Sby with \texttt{smtbmc z3} \\
+\midrule
+Input & SMT-LIB or API & SystemVerilog + assertions \\
+Unrolling & manual & automatic from the clock \\
+Temporal layer & none & SVA/immediate properties, tasks \\
+Induction & manual encoding & \texttt{prove} mode, PDR \\
+Witness & model & VCD trace \\
+Failure mode & \texttt{unknown} & timeout, \texttt{unknown}, CEX \\
+\bottomrule
+\end{tabular}
+\caption{The solver and the model checker.}
+\end{table}
+
+\section{The example set}
+The repository examples are deliberately small and independent.  Each query
+isolates one theory or one verification idea.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.34\textwidth}
+                >{\raggedright\arraybackslash}p{0.38\textwidth}
+                >{\raggedright\arraybackslash}p{0.16\textwidth}}
+\toprule
+File & Concept & Expected \\
+\midrule
+\codepath{smt2/01\_arith\_model.smt2} & linear integer arithmetic, model & \texttt{sat} \\
+\codepath{smt2/02\_unsat\_core.smt2} & named assertions, unsat core & \texttt{unsat} \\
+\codepath{smt2/03\_bv\_overflow.smt2} & 8-bit unsigned wrap-around & \texttt{sat} \\
+\codepath{smt2/04\_array\_read\_over\_write.smt2} & arrays, \texttt{select}/\texttt{store} & \texttt{unsat} \\
+\codepath{smt2/05\_uf\_congruence.smt2} & EUF congruence & \texttt{unsat} \\
+\codepath{smt2/06\_quantifier\_unsat.smt2} & quantifier plus fixed point & \texttt{unsat} \\
+\codepath{smt2/07\_bmc\_counter\_buggy.smt2} & BMC, reachable bad state & \texttt{sat} \\
+\codepath{smt2/08\_bmc\_counter\_fixed.smt2} & BMC, unreachable bad state & \texttt{unsat} \\
+\codepath{smt2/09\_sudoku.smt2} & 9x9 Sudoku, integer cells and clues & \texttt{sat} \\
+\codepath{smt2/10\_sudoku\_unsat.smt2} & Sudoku with a contradictory clue & \texttt{unsat} \\
+\codepath{python/01\_overflow.py} & symbolic ALU overflow & asserts pass \\
+\codepath{python/02\_incremental.py} & push/pop and unsat core & asserts pass \\
+\codepath{python/03\_bmc.py} & parameterized BMC engine & sat then unsat \\
+\codepath{python/04\_sudoku.py} & CNF encoding and DPLL & solution checked \\
+\bottomrule
+\end{tabular}
+\caption{Z3 example map.  The SMT-LIB expected result is stored in a sibling
+\texttt{.expected} file and checked by \texttt{make check-z3}.}
+\end{table}
+
+The arithmetic example is the smallest complete query:
+\begin{lstlisting}[language=SMTLIB]
+(set-logic QF_LIA)
+(declare-const x Int)
+(declare-const y Int)
+(assert (>= x 0))
+(assert (= (+ x y) 10))
+(assert (> y 4))
+(check-sat)
+(get-model)
+\end{lstlisting}
+The model is not unique, which is an important habit: a solver returns
+\emph{a} witness, not the witness you had in mind.  The bit-vector overflow
+example is the same shape with a modular arithmetic theory:
+\begin{lstlisting}[language=SMTLIB]
+(set-logic QF_BV)
+(declare-const a (_ BitVec 8))
+(declare-const b (_ BitVec 8))
+(assert (bvult (bvadd a b) a))
+(check-sat)
+(get-value (a b))
+\end{lstlisting}
+Z3 returns \texttt{a = 129}, \texttt{b = 255} in the recorded run: the sum
+wraps to 128, which is less than 129.  This is exactly the kind of arithmetic
+that an RTL counter or address calculation performs, and exactly the kind of
+case a hand-written testbench tends to miss.
+
+\section{Running the examples}
+\begin{lstlisting}[language=bash]
+make z3          # run every SMT-LIB and Python example
+make check-z3    # compare each result with its .expected file
+z3 code/z3/smt2/07_bmc_counter_buggy.smt2
+python3 code/z3/python/03_bmc.py
+\end{lstlisting}
+The \texttt{.expected} files are the test oracle: \texttt{sat} or
+\texttt{unsat}.  A change in the encoding that flips a result is caught
+immediately.
+
+\chapter{Dafny: contracts, invariants, and refinement}
+\label{ch:dafny}
+
+\section{Why a program verifier?}
+A model checker explores states.  A deductive verifier reasons about
+\emph{all} states at once using logic.  Dafny is a small imperative language
+with specification constructs---preconditions, postconditions, loop
+invariants, termination measures---whose verifier generates logical proof
+obligations and discharges them with an SMT solver \cite{dafny}.
+
+The RTL flow and Dafny answer the same kind of question:
+
+\begin{center}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.28\textwidth}
+                >{\raggedright\arraybackslash}p{0.30\textwidth}
+                >{\raggedright\arraybackslash}p{0.32\textwidth}}
+\toprule
+Idea & In SystemVerilog/Sby & In Dafny \\
+\midrule
+Assumption on environment & \texttt{assume} & \texttt{requires} \\
+Guarantee & \texttt{assert} & \texttt{ensures} \\
+State invariant & strengthening assertion & loop \texttt{invariant} \\
+Progress & bounded depth / cover & \texttt{decreases} clause \\
+Refinement & shadow model & abstract type + implementation class \\
+Counterexample & VCD trace & failed proof obligation with a state \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Dafny is used here because it makes the \emph{logical} content of these ideas
+visible.  It is not an RTL language, and none of the examples model clocks or
+synthesis.  The hardware-flavoured examples model a transition relation as a
+predicate and prove invariants over finite traces, which is the same induction
+argument that Sby performs, written out explicitly.
+
+\section{Hoare triples and correctness}
+A Hoare triple \cite{hoare}
+\[
+  \{P\}\ C\ \{Q\}
+\]
+means: if \(P\) holds before command \(C\) and \(C\) terminates, then \(Q\)
+holds afterward.  This is \emph{partial correctness}.  \emph{Total
+correctness} additionally requires termination.  Dafny checks total
+correctness for loops and recursion by requiring a \texttt{decreases} clause
+whose value strictly decreases and stays non-negative.
+
+The two directions are proved differently:
+\begin{itemize}
+  \item partial correctness is a safety property: no execution from a \(P\)-state
+        ends in a \(\lnot Q\)-state;
+  \item termination is a liveness property: every execution is finite.  It is
+        proved by a well-founded variant, not by exploring executions.
+\end{itemize}
+
+\section{Weakest preconditions and VC generation}
+For a command \(C\) and postcondition \(Q\), the weakest precondition
+\(\mathrm{wp}(C,Q)\) is the largest set of states from which every terminating
+run of \(C\) ends in \(Q\).  The assignment rule is substitution:
+\[
+  \mathrm{wp}(x := e,\ Q) = Q[x := e].
+\]
+Sequential composition composes:
+\[
+  \mathrm{wp}(C_1;C_2,\ Q) = \mathrm{wp}(C_1,\mathrm{wp}(C_2,Q)).
+\]
+For a loop with invariant \(I\) and guard \(B\),
+\[
+  \mathrm{wp}(\texttt{while }B\ \texttt{do }C,\ Q)
+  \ \supseteq\
+  I,
+\]
+provided three obligations hold:
+\begin{align*}
+  &P \Rightarrow I && \text{(establishment)}\\
+  &I \land B \Rightarrow \mathrm{wp}(C,I) && \text{(preservation)}\\
+  &I \land \lnot B \Rightarrow Q && \text{(exit)}
+\end{align*}
+plus a termination obligation for the variant.  Dafny requires the invariant
+to be written explicitly; it does not guess one.
+
+The verifier translates the program into a Boogie intermediate language,
+generates verification conditions, and sends them to Z3.  A failed obligation
+is reported at the smallest program point the verifier can blame, together
+with a model that describes a violating state when the solver can produce one.
+
+\section{Dynamic frames}
+A method that mutates the heap must say what it may change.  Dafny uses
+\texttt{modifies} clauses for this.  The frame is the set of locations the
+method is allowed to modify; everything else is implicitly unchanged.
+Without a frame, a postcondition about an unrelated object would be unprovable
+because the caller could not assume it stayed the same.
+
+This is the program-level analogue of a hardware frame condition: a block may
+change only its own registers, and the environment must not change signals it
+does not own.  In RTL the frame is usually implicit in the module boundary; in
+Dafny it is explicit, which makes aliasing visible.
+
+\section{Ghost state and abstraction}
+A \emph{ghost} variable exists only for the proof; it is erased before
+execution.  Ghost state lets a program carry a specification-level value (a
+history, a count, an abstract queue) without changing its runtime behavior.
+The same idea appears in RTL as a shadow model: an extra register or harness
+variable that tracks what the specification says the output should be.
+
+An \emph{abstraction function} maps concrete state to abstract state.  If every
+concrete operation corresponds to an abstract operation and the abstraction
+commutes with the transition, the implementation refines the specification.
+The FIFO example in \S\ref{sec:dafny-refinement} is a small instance of this.
+
+\section{Soundness and trust}
+Dafny's verifier is sound only relative to its trusted base.  Two constructs
+move a claim outside the proof:
+\begin{itemize}
+  \item \texttt{assume P} adds \(P\) as an axiom at that program point;
+  \item \texttt{\{:axiom\}} marks a declaration as accepted without proof.
+\end{itemize}
+Both are sometimes necessary when interfacing with unverified code, but they
+must be reviewed.  \texttt{dafny audit} lists them:
+\begin{lstlisting}[language=bash]
+dafny audit code/dafny/07_soundness/audit_assume.dfy
+\end{lstlisting}
+A proof with an unaudited \texttt{assume} is not a proof of the claim; it is a
+proof of the claim \emph{conditional} on the assumption.
+
+\section{Contracts in practice}
+\label{sec:dafny-contracts}
+The first example is deliberately small: preconditions, postconditions,
+multiple return values, and the difference between a specification and an
+implementation.
+
+\lstinputlisting[language=Dafny]{../code/dafny/00_contracts/contracts.dfy}
+
+Points to notice:
+\begin{itemize}
+  \item \texttt{Abs} has two postconditions.  The second is a case split that
+        makes the result unambiguous; the first alone would allow any
+        non-negative number.
+  \item \texttt{Max} is specified by an upper-bound property and a
+        \emph{selection} property.  Together they force the result to be one
+        of the inputs and at least as large as both.
+  \item \texttt{DivMod} uses \texttt{requires b > 0}.  A precondition is the
+        caller's obligation and the callee's assumption.  Removing it makes
+        the method unverifiable, because division by zero is undefined.
+  \item \texttt{Swap} shows that postconditions may refer to the input values
+        by parameter name; the implementation does not need temporaries.
+\end{itemize}
+
+\begin{remark}
+A postcondition that is too strong is a common beginner error.  For example,
+replacing the two \texttt{Max} postconditions with \texttt{m == a} would make
+the method correct only for one branch.  The verifier reports the failing
+return path, which is exactly the information needed to repair the contract.
+\end{remark}
+
+\section{Loops and invariants}
+A loop invariant must hold on entry, be preserved by every iteration, and be
+strong enough, together with the negation of the guard, to imply the
+postcondition.
+
+\lstinputlisting[language=Dafny]{../code/dafny/01_loops/loops.dfy}
+
+In \texttt{SumTo}, the invariant
+\[
+  s = \frac{i(i+1)}{2}
+\]
+is the closed form of the partial sum.  The verifier needs it because the
+postcondition is about \(n\), while the loop body only knows about \(i\).  The
+\texttt{decreases n - i} clause proves termination: the variant is non-negative
+and decreases by one each iteration.
+
+In \texttt{FindFirst}, the invariant
+\[
+  \forall j.\ 0 \le j < \mathit{idx} \Rightarrow xs[j] \ne \mathit{key}
+\]
+records that every position already scanned is not the key.  This is a
+\emph{quantified} invariant.  It is preserved by the loop body and, on exit,
+combined with \(\mathit{idx}=|xs|\) to imply the ``not found'' postcondition.
+The example is a small lesson in invariant strength: a weaker invariant such as
+\(0\le \mathit{idx}\le |xs|\) would not suffice.
+
+\section{Termination and recursion}
+\lstinputlisting[language=Dafny]{../code/dafny/02_termination/termination.dfy}
+
+Recursive functions and recursive methods need a \texttt{decreases} clause
+unless Dafny can infer one from a structural argument.  \texttt{Fact} decreases
+on \texttt{n}; \texttt{FactPositive} is a lemma that follows the same
+recursion; \texttt{SumRec} proves the closed form by induction on \texttt{n}.
+
+A lemma in Dafny is a ghost method whose only purpose is to establish a
+property.  Calling a lemma in a proof is invoking the induction hypothesis.
+The \texttt{FactPositive} proof is the standard induction step: assume the
+claim for \(n-1\), then conclude it for \(n\).
+
+\section{Data types and structural proofs}
+\lstinputlisting[language=Dafny]{../code/dafny/03_data/data.dfy}
+
+This example exercises the specification language rather than imperative
+features:
+\begin{itemize}
+  \item sequences with concatenation and length;
+  \item maps with membership and comprehension;
+  \item sets with union and commutativity;
+  \item an algebraic datatype with structural recursion;
+  \item a proof by structural induction (\texttt{SizeMirror}).
+\end{itemize}
+The \texttt{SizeMirror} lemma is worth reading closely: the recursive calls on
+the left and right subtrees are the induction hypotheses, and the verifier
+accepts the proof because the datatype is well-founded.  There is no explicit
+\texttt{decreases} in the body; the \texttt{decreases t} on the function and
+lemma gives the measure.
+
+\section{Modeling hardware traces}
+\label{sec:dafny-traces}
+The first hardware-flavoured example turns a counter transition relation into a
+predicate and proves that an invariant is preserved along a trace.
+
+\lstinputlisting[language=Dafny]{../code/dafny/04_hardware/counter_trace.dfy}
+
+The structure mirrors the RTL proof exactly:
+\begin{enumerate}
+  \item \texttt{Inv} is the candidate invariant;
+  \item \texttt{Step} is the transition relation, with inputs \texttt{en} and
+        \texttt{rst};
+  \item \texttt{StepPreservesInv} is the induction step;
+  \item \texttt{TraceInv} iterates the step over a finite trace.
+\end{enumerate}
+The postcondition of \texttt{TraceInv} is
+\[
+  \forall i.\ 0 \le i < |\mathit{trace}| \Rightarrow \mathit{Inv}(\mathit{trace}[i]),
+\]
+which is the statement that every state on the trace is safe.  The loop
+invariant is the same statement restricted to the prefix already processed.
+This is the proof that Sby performs internally when it unrolls the transition
+relation.
+
+The arbiter model adds a mutual-exclusion invariant and a more interesting
+transition relation.
+
+\lstinputlisting[language=Dafny]{../code/dafny/04_hardware/arbiter_trace.dfy}
+
+Here \texttt{Inv} contains three conjuncts: at most one grant, and every grant
+implies that the arbiter is busy.  \texttt{Step} is a case split on the current
+state and the inputs.  \texttt{StepPreservesInv} is proved automatically
+because each branch either clears all grants or preserves the invariant.  The
+trace lemma is identical in shape to the counter version; only the state type
+changes.
+
+This is the key didactic point: the induction skeleton is independent of the
+design.  Once you can state a transition relation and an invariant, the trace
+proof is mechanical.
+
+\section{Refinement: abstract FIFO and implementation}
+\label{sec:dafny-refinement}
+\lstinputlisting[language=Dafny]{../code/dafny/05_refinement/queue.dfy}
+
+The datatype \texttt{Fifo} is the specification: it stores the entire
+contents as a sequence.  \texttt{Push} appends, and \texttt{Pop} returns the
+head and the tail.  The lemma \texttt{PushThenPopEmpty} is the simplest
+refinement check: pushing then popping on an empty queue returns the pushed
+value and the empty queue.
+
+The class \texttt{Queue} is the implementation.  Its field \texttt{contents}
+plays the role of the abstract sequence, and each method's postcondition
+relates the new field to \texttt{old(contents)}:
+\[
+  \texttt{Enqueue}(x):\quad \mathit{contents}' = \mathit{contents} + [x],
+\]
+\[
+  \texttt{Dequeue}():\quad \mathit{contents}' = \mathit{contents}[1..]
+  \ \land\ x = \mathit{contents}[0].
+\]
+This is a refinement proof in miniature.  The abstract specification and the
+concrete implementation share the same observable operations, and the
+postconditions are the simulation relation.
+
+\begin{remark}
+The abstract queue is unbounded and the implementation is a sequence, so the
+example does not prove a bounded-memory refinement.  That is intentional: the
+point is the logical shape, not resource analysis.  A bounded FIFO refinement
+would add a capacity invariant and a full/empty precondition, just as the RTL
+FIFO does.
+\end{remark}
+
+\section{Reading a failed proof}
+The directory \codepath{code/dafny/06_failures/} contains three deliberate
+failures.  They are part of the test suite: \texttt{make check-dafny} asserts
+that they fail.
+
+\lstinputlisting[language=Dafny]{../code/dafny/06_failures/max_bug.dfy}
+
+The postcondition requires \(m \ge b\), but the body returns \texttt{a} on the
+first branch.  The verifier reports a postcondition failure on that return path.
+
+\lstinputlisting[language=Dafny]{../code/dafny/06_failures/loop_bug.dfy}
+
+The invariant only bounds \texttt{i}; it says nothing about \texttt{s}.  On
+loop exit, the verifier cannot conclude the closed form.  The repair is the
+second invariant from \texttt{SumTo}.
+
+\lstinputlisting[language=Dafny]{../code/dafny/06_failures/termination_bug.dfy}
+
+The loop body never changes \texttt{i}, so the variant \texttt{n - i} does not
+decrease.  Dafny reports a termination failure, not a postcondition failure.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.30\textwidth}
+                >{\raggedright\arraybackslash}p{0.30\textwidth}
+                >{\raggedright\arraybackslash}p{0.32\textwidth}}
+\toprule
+Symptom & Likely cause & Repair \\
+\midrule
+postcondition fails on a return path & implementation too weak & fix body or weaken contract \\
+postcondition fails after loop & invariant too weak & add the missing relation \\
+termination fails & variant not decreasing & update variant or body \\
+precondition fails at call & caller obligation unmet & establish it before the call \\
+assert fails in lemma & induction hypothesis missing & call the lemma recursively \\
+\bottomrule
+\end{tabular}
+\caption{Dafny failure taxonomy.}
+\end{table}
+
+\section{Soundness audit}
+\lstinputlisting[language=Dafny]{../code/dafny/07_soundness/audit_assume.dfy}
+
+\texttt{Trusted} uses \texttt{assume x > 0} to prove a postcondition that is
+false for negative inputs.  The method verifies, but only because the
+assumption excludes the counterexample.  \texttt{Admitted} is an
+\texttt{\{:axiom\}} lemma, so it is accepted without proof.  \texttt{dafny
+audit} reports both:
+\begin{lstlisting}[language=bash]
+Warning: assume statement has no {:axiom} annotation
+Warning: Trusted: Definition has `assume` statement in body
+Warning: Admitted: Declaration has explicit `{:axiom}` attribute
+\end{lstlisting}
+The lesson is the same as vacuity in RTL: a green check is meaningful only when
+the trust boundary is documented.
+
+\section{Dafny and Sby side by side}
+\begin{table}[h]
+\centering
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.22\textwidth}
+                >{\raggedright\arraybackslash}p{0.36\textwidth}
+                >{\raggedright\arraybackslash}p{0.36\textwidth}}
+\toprule
+Aspect & Dafny & Sby/SystemVerilog \\
+\midrule
+State & unbounded mathematical values & finite bit-vectors and memories \\
+Time & explicit traces or recursive programs & implicit clocked traces \\
+Proof & verification conditions, induction on data & BMC, 1-induction, PDR \\
+Specification & contracts and lemmas & assertions, assumptions, covers \\
+Counterexample & failed obligation and model & VCD trace \\
+Soundness gap & \texttt{assume}, \texttt{\{:axiom\}} & over-strong assumptions, vacuity \\
+\bottomrule
+\end{tabular}
+\caption{The program and RTL views of the same verification ideas.}
+\end{table}
+
+The practical benefit is transfer: a reader who can write a Dafny loop
+invariant can write an RTL strengthening invariant, and a reader who can read a
+Dafny failure can classify an induction failure.
+
+\section{Running the examples}
+\begin{lstlisting}[language=bash]
+make dafny          # verify every non-failure example
+make check-dafny    # assert the failure examples fail
+make audit-dafny    # run the assume/{:axiom} audit demo
+dafny verify code/dafny/04_hardware/counter_trace.dfy
+dafny verify code/dafny/06_failures/max_bug.dfy      # expected to fail
+\end{lstlisting}
+Dafny exits with a nonzero status on verification errors, which is what makes
+the expected-failure check possible.  \texttt{make dafny} deliberately skips
+the failure directory and the audit demo.
 
 \part{Practice and case studies}
 \chapter{Toolchain: SystemVerilog and SymbiYosys}
@@ -503,6 +1907,34 @@ read_verilog -sv -formal ...
 This keeps the toolchain simple and local.  For fuller SystemVerilog/SVA support,
 OSS CAD Suite can use \texttt{read\_slang} (yosys-slang).  The rule is: keep the
 frontend choice in the \texttt{.sby} file, not hidden in RTL.
+
+\section{Task and engine matrix}
+A task is a proof question, an engine is a way to answer it.  The common
+combinations in this repository are:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.16\textwidth}
+                >{\raggedright\arraybackslash}p{0.14\textwidth}
+                >{\raggedright\arraybackslash}p{0.22\textwidth}
+                >{\raggedright\arraybackslash}p{0.36\textwidth}}
+\toprule
+Task & Mode & Engine & What a pass means \\
+\midrule
+\texttt{bmc} & \texttt{bmc} & \texttt{smtbmc z3} & no violation in the depth window \\
+\texttt{prove} & \texttt{prove} & \texttt{smtbmc z3} & 1-induction succeeds at the depth \\
+\texttt{prove} & \texttt{prove} & \texttt{abc pdr} & unbounded safety proof \\
+\texttt{cover} & \texttt{cover} & \texttt{smtbmc z3} & scenario is reachable \\
+\bottomrule
+\end{tabular}
+\caption{Task/engine combinations and their evidence value.}
+\end{table}
+
+A \texttt{prove} task with \texttt{smtbmc} is not automatically an unbounded
+proof: it is an induction check at the configured depth.  In these notes
+``proved'' for such a task means the induction step closed, not that every
+possible trace was explored.  PDR, by contrast, is unbounded when it converges.
+The distinction belongs in the evidence record.
 
 \section{Running examples}
 From the repository root:
@@ -585,6 +2017,40 @@ signals an overconstrained environment.
 Theory lesson: proving \(A \Rightarrow P\) is useless when \(A\) excludes the
 behaviors you care about.  Covers and assumption review are mandatory.
 
+\section{Reading the logs}
+Each task writes a directory named after the task under the example's
+\codepath{formal/} folder.  The log has three useful parts:
+\begin{enumerate}
+  \item the elaborated design summary (number of cells, memories, and wires);
+  \item the engine transcript, including the unrolling depth and any induction
+        step;
+  \item the result line, either \texttt{Status: PASS} or \texttt{Status: FAIL}
+        with a trace path.
+\end{enumerate}
+For a failing BMC task, the trace is the primary artifact.  For a failing
+\texttt{prove} task, the trace is either a real bug or an unreachable
+induction counterexample; the distinction is made by running BMC on the same
+property and looking for the same state.
+
+\section{Change-one-thing exercises}
+The examples are small enough to mutate.  Each mutation teaches a specific
+lesson:
+\begin{itemize}
+  \item change the counter wrap point from 6 to 5 in the fixed design: the
+        property \texttt{count <= 6} remains true, but the design now has a
+        different reachable set; explain why the proof still passes;
+  \item remove the helper assertion \texttt{a == b} from the toggle pair:
+        the strengthened proof should fail exactly as the weak one does;
+  \item add \texttt{assume (!in\_valid)} to a ready/valid harness: the
+        protocol properties still pass, but the covers should become
+        unreachable;
+  \item change a FIFO \texttt{prove} task from \texttt{abc pdr} to
+        \texttt{smtbmc z3}: the reference-model correspondence may now fail
+        induction, which is the strengthening lesson in a different engine.
+\end{itemize}
+The point is not to break the examples but to see which artifact changes when
+the model changes.
+
 \section{Suggested exercise}
 Take \codepath{code/01_counter_invariant/} and change the property to
 \texttt{count != 3'd5}.  Predict the BMC depth needed before running.  Then
@@ -615,9 +2081,12 @@ Signal & Dir. & Meaning \\
 
 The key implementation equations are:
 \begin{lstlisting}[language=SystemVerilog]
-assign in_ready = !skid_valid;
+assign in_ready = !skid_valid || out_ready;
 \end{lstlisting}
-and, on stall, capture the incoming item into \texttt{skid\_data}.
+and, on stall, capture the incoming item into \texttt{skid\_data}.  The
+disjunction is the subtle part: when the output register is draining in the
+same cycle, a full skid slot can be refilled, so the block does not insert a
+bubble on release.
 
 \section{Contract}
 Environment assumption (ready/valid stability):
@@ -631,18 +2100,20 @@ Informally: a producer may not drop or change a stalled offer.
 The harness \codepath{formal/skid_buffer_props.sv} proves:
 \begin{itemize}
   \item reset clears output and skid state;
-  \item \texttt{in\_ready == !skid\_valid};
+  \item \texttt{in\_ready == (qcount < 2 || out\_ready)};
+  \item \texttt{out\_valid == (qcount != 0)};
   \item output payload is stable while stalled;
-  \item stalled input is captured into skid storage;
-  \item skid drains when downstream becomes ready;
-  \item no input acceptance when skid is full.
+  \item the output data equals the shadow-queue head;
+  \item the shadow queue never exceeds its two slots.
 \end{itemize}
 
 Representative properties, using a two-entry shadow queue in the harness:
 \begin{lstlisting}
-a_in_ready_means_space: assert (in_ready == (qcount < 2'd2));
-a_out_valid_means_data: assert (out_valid == (qcount != 2'd0));
-if (out_valid) a_data_order: assert (out_data == q[qhead]);
+a_model: assert (
+  (in_ready == (qcount < 2'd2 || out_ready)) &&
+  (out_valid == (qcount != 2'd0)) &&
+  (!out_valid || (out_data == head))
+);
 if ($past(out_valid && !out_ready))
   a_out_stable_when_stalled: assert (out_valid && $stable(out_data));
 \end{lstlisting}
@@ -655,11 +2126,36 @@ one-deep skid buffer.
 The intuitive invariant is: the block has capacity for the currently visible
 output item plus at most one skid item.  Therefore
 \[
-  \mathit{skid\_valid} \Rightarrow \mathit{out\_valid}
-  \qquad\text{and}\qquad
-  \mathit{in\_ready} = \lnot \mathit{skid\_valid}.
+  \mathit{skid\_valid} \Rightarrow \mathit{out\_valid},
 \]
-These support the main no-loss/no-overwrite argument.
+and the ready equation is
+\[
+  \mathit{in\_ready}
+  = \lnot \mathit{skid\_valid} \lor \mathit{out\_ready}.
+\]
+The first conjunct says the skid slot is never an orphan; the second says the
+input can proceed while the output drains.  These support the main
+no-loss/no-overwrite argument.
+
+\section{A release timing diagram}
+The interesting case is a full block with a simultaneous pop and push:
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+ & \(t_0\) & \(t_1\) & \(t_2\) & \(t_3\) \\
+\midrule
+\texttt{out\_valid}  & 1 & 1 & 1 & 1 \\
+\texttt{skid\_valid} & 1 & 1 & 0 & 0 \\
+\texttt{in\_ready}   & 0 & 1 & 1 & 1 \\
+\texttt{out\_ready}  & 0 & 1 & 1 & 0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+At \(t_0\) the output and skid slots are full and downstream is stalled.
+At \(t_1\) downstream becomes ready, so \texttt{in\_ready} rises and the
+block can accept a refill while the skid entry moves into the output register.
+At \(t_2\) the skid slot is empty; the block is back to a normal one-deep
+pipeline.  This is the behavior the covers force the solver to witness.
 
 \section{Covers}
 Covers witness pass-through, stall-then-release, and back-to-back transfer.
@@ -678,6 +2174,7 @@ The proof is a bounded safety/protocol check for the modeled single-clock RTL.
 It does not prove throughput/latency optimality, synthesis timing closure, or
 multi-clock behavior.
 \chapter{Case study: ready/valid FIFO}
+\label{ch:fifo}
 
 \section{Problem}
 The FIFO in \codepath{code/05_ready_valid_fifo/} buffers data between a
@@ -717,6 +2214,26 @@ The harness proves:
 These are inductive with the count-step property and make the queue's control
 state explicit.
 
+\begin{table}[h]
+\centering
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.30\textwidth}
+                >{\raggedright\arraybackslash}p{0.30\textwidth}
+                >{\raggedright\arraybackslash}p{0.32\textwidth}}
+\toprule
+Obligation & Formal shape & Why it is needed \\
+\midrule
+count bounds & \(0 \le \mathit{count} \le D\) & no overflow/underflow \\
+ready correctness & \(\mathit{in\_ready} \Leftrightarrow \mathit{count}<D\) & no push into full \\
+valid correctness & \(\mathit{out\_valid} \Leftrightarrow \mathit{count}\neq0\) & no pop from empty \\
+count step & \(count' = count + push - pop\) & relates flags to traffic \\
+pointer range & \(0\le wr,rd<D\) & memory safety \\
+data order & \(out\_data = mem[rd]\) & FIFO semantics \\
+\bottomrule
+\end{tabular}
+\caption{FIFO proof-obligation table.  The last row is not implied by the
+control invariants and needs the shadow model.}
+\end{table}
+
 \section{Reference-model proof for data integrity}
 Control invariants do not imply the right data comes out.  The harness adds a
 shadow FIFO whose slots are separate registers (a shift queue).  Constant
@@ -755,7 +2272,34 @@ and backpressure.  These are the standard FIFO corner cases.
 \section{Alternative: symbolic tag}
 For larger memories, mirroring the whole FIFO can be expensive.  A symbolic-tag
 proof nondeterministically selects one value/position to track and proves that
-this tagged element exits in order.  It is a good next exercise.
+this tagged element exits in order.  Intuitively, the proof shows that the
+FIFO behaves correctly for an arbitrary element, which generalizes to all
+elements because the tag is symbolic.
+
+Concretely, add a ghost tag \(t\) and a ghost position \(p\) at the time of a
+push, then maintain the invariant that the element at relative position \(p\)
+still carries tag \(t\).  On each pop, decrement \(p\); when \(p=0\), assert
+that the output is the tagged value.  The argument avoids mirroring the whole
+memory, at the cost of a more intricate invariant.  It is a good next exercise
+after the shadow-queue proof.
+
+\section{Parameterization and proof cost}
+The RTL is parameterized by \texttt{DEPTH}, but the checked instance is
+\texttt{DEPTH=2}.  This is not a hidden assumption; it is a documented
+configuration.  The reason is proof cost: the shadow queue and the DUT memory
+must be related across all interleavings, and the number of symbolic indices
+grows with the depth.  For a parameterized proof, the usual options are:
+\begin{itemize}
+  \item prove a small instance and argue by symmetry;
+  \item encode the queue as a symbolic sequence with a count, avoiding
+        per-slot case splits;
+  \item use a tagged-element argument;
+  \item use an induction over \texttt{DEPTH} in a theorem prover (outside the
+        scope of this repository).
+\end{itemize}
+The verification plan must say which instance was checked.  ``The FIFO is
+proved'' without a depth is an incomplete claim.
+
 \chapter{Case study: req/gnt/ack fixed-priority arbiter}
 
 \section{Problem}
@@ -807,6 +2351,49 @@ a_grant_stable_until_ack: assert property (@(posedge clk) disable iff (!rst_n)
   (gnt0 && !ack) |=> gnt0);
 \end{lstlisting}
 
+\section{Contract table}
+\begin{table}[h]
+\centering
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.28\textwidth}
+                >{\raggedright\arraybackslash}p{0.30\textwidth}
+                >{\raggedright\arraybackslash}p{0.34\textwidth}}
+\toprule
+Name & Formula & Role \\
+\midrule
+Mutual exclusion & \(\lnot(gnt0\land gnt1)\) & must hold in every state \\
+Legitimacy & \(gnt0\Rightarrow req0\), \(gnt1\Rightarrow req1\) & no phantom grant \\
+Stability & \((gnt0\land\lnot ack)\Rightarrow gnt0'\) & grant is held \\
+Completion & \(((gnt0\lor gnt1)\land ack)\Rightarrow\lnot(gnt0'\lor gnt1')\) & ack ends the grant \\
+Priority & \((\lnot busy\land req0)\Rightarrow gnt0'\) & fixed-priority policy \\
+No ack without grant & \(ack\Rightarrow busy\) & environment contract \\
+Request held & \((gnt0\land\lnot ack)\Rightarrow req0'\) & environment contract \\
+\bottomrule
+\end{tabular}
+\caption{Arbiter obligations and environment assumptions.}
+\end{table}
+
+The first five rows are assertions; the last two are assumptions.  Mixing
+them up is a classic error: ``request held until ack'' is a promise by the
+client, not a property of the arbiter.
+
+\section{Parameterized extension}
+A two-client fixed-priority arbiter generalizes to \(N\) clients with a
+priority vector.  The safety properties become:
+\[
+  \bigwedge_{i\ne j} \lnot(gnt_i\land gnt_j),
+  \qquad
+  \bigwedge_i (gnt_i\Rightarrow req_i),
+\]
+\[
+  (\lnot busy \land \bigvee_i req_i) \Rightarrow
+  \bigvee_i (gnt_i' \land \forall j<i.\ \lnot req_j),
+\]
+where the last formula encodes ``grant the lowest-index requester''.  The
+parameterized proof needs an invariant that the grant index is in range and
+that the selected index is the minimum requesting index.  This is a good
+exercise in writing an invariant that is stronger than the two-client
+version.
+
 \section{Fairness and limitation}
 The fixed-priority policy is safe but not fair: a continuously requesting client 0
 can starve client 1.  The repository proves safety, not starvation freedom.
@@ -831,10 +2418,34 @@ BMC/prove CEX uses illegal input & missing assumption & add/repair contract assu
 Prove fails from odd unreachable state & non-inductive property & strengthen invariant or add \(k\) \\
 Assert passes but cover fails/unreachable & overconstraint/vacuity & weaken bad assumptions, add witnesses \\
 Cover passes, prove fails & real bug or missing invariant & debug the failing assertion \\
+Dafny postcondition fails & body or contract wrong & inspect failing return path \\
+Dafny loop proof fails & invariant too weak & add the missing relation \\
+Dafny termination fails & variant not decreasing & fix variant or body \\
+Z3 returns \texttt{unknown} & quantifier/nonlinear/timeout & simplify logic, add triggers, bound the query \\
 \bottomrule
 \end{tabular}
-\caption{First-response debugging matrix.}
+\caption{First-response debugging matrix across the three levels.}
 \end{table}
+
+\section{A proof-review checklist}
+Before believing a green result, answer these questions.
+\begin{enumerate}
+  \item \textbf{Model:} is the RTL/method the artifact you intended to verify?
+        Are all state elements present?
+  \item \textbf{Environment:} is every \texttt{assume}/\texttt{requires}
+        justified by the real interface contract?  Could it exclude the bug?
+  \item \textbf{Property:} does the assertion state the claim, or only a
+        consequence of it?  Is the property strong enough to be useful?
+  \item \textbf{Method:} is the task \texttt{bmc}, induction, or PDR?  What
+        depth?  Is the claim bounded?
+  \item \textbf{Witness:} is there a cover for the interesting scenario?  Does
+        it pass for the right reason?
+  \item \textbf{Trust:} are there \texttt{assume}s, axioms, or tool-version
+        gaps?  Are they documented?
+  \item \textbf{Evidence:} could another person rerun the exact command and
+        get the same result?
+\end{enumerate}
+A proof that fails this checklist is a hypothesis, not evidence.
 
 \section{Reading a CEX}
 In a trace, identify:
@@ -927,17 +2538,252 @@ prep -top <block>_props
   \item[Progress witness] Cover the intended handshake, not only idle.
 \end{description}
 
+\chapter{SMT-LIB and Z3 cheat sheet}
+\label{app:smt}
+\begin{description}
+  \item[Logic] \texttt{QF\_UF}, \texttt{QF\_LIA}, \texttt{QF\_BV},
+        \texttt{QF\_ABV}, \texttt{QF\_AUFBV}, \texttt{AUFLIA}.  Start with the
+        weakest logic that covers the operators.
+  \item[Declarations]
+\begin{lstlisting}[language=SMTLIB]
+(declare-const x Int)
+(declare-fun f (Int) Int)
+(declare-sort U 0)
+(define-fun g ((x Int)) Int (+ x 1))
+\end{lstlisting}
+  \item[Bit-vectors]
+\begin{lstlisting}[language=SMTLIB]
+(declare-const a (_ BitVec 8))
+(assert (= (bvadd a #x01) #x00))
+(assert (bvult a #xff))
+\end{lstlisting}
+        \texttt{bvult}/\texttt{bvule} are unsigned; \texttt{bvslt}/\texttt{bvsle}
+        are signed.
+  \item[Arrays] \texttt{(select a i)}, \texttt{(store a i v)}; read-over-write
+        is built in.
+  \item[Model queries]
+\begin{lstlisting}[language=SMTLIB]
+(check-sat)
+(get-model)
+(get-value (x y))
+\end{lstlisting}
+        Only valid after \texttt{sat}.
+  \item[Unsat core]
+\begin{lstlisting}[language=SMTLIB]
+(set-option :produce-unsat-cores true)
+(assert (! P :named p))
+(check-sat)
+(get-unsat-core)
+\end{lstlisting}
+  \item[Incremental] \texttt{(push 1)} ... \texttt{(pop 1)}.
+  \item[Python]
+\begin{lstlisting}[language=Python]
+from z3 import *
+x = BitVec("x", 8)
+s = Solver(); s.add(x + 1 == 0)
+print(s.check(), s.model())
+\end{lstlisting}
+  \item[Rules of thumb] Keep bit-widths small; avoid symbolic array indices;
+        avoid quantifiers in the hot path; use \texttt{unknown} as a signal to
+        simplify the query.
+\end{description}
+
+\chapter{Dafny cheat sheet}
+\label{app:dafny}
+\begin{description}
+  \item[Method contract]
+\begin{lstlisting}[language=Dafny]
+method M(x: int) returns (y: int)
+  requires P(x)
+  ensures Q(x, y)
+\end{lstlisting}
+  \item[Loop]
+\begin{lstlisting}[language=Dafny]
+while B
+  invariant I
+  decreases V
+{ ... }
+\end{lstlisting}
+        \texttt{I} must hold initially, be preserved, and imply the
+        postcondition with \(\lnot B\).  \texttt{V} must be non-negative and
+        strictly decrease.
+  \item[Recursive function]
+\begin{lstlisting}[language=Dafny]
+function F(n: nat): nat
+  decreases n
+{ if n == 0 then 0 else F(n - 1) }
+\end{lstlisting}
+  \item[Lemma] A ghost method used as a proof step:
+\begin{lstlisting}[language=Dafny]
+lemma L(x: int)
+  ensures R(x)
+{ ... }
+\end{lstlisting}
+  \item[Quantifiers] \texttt{forall i :: 0 <= i < |xs| ==> P(xs[i])},
+        \texttt{exists i :: ...}.
+  \item[Sequences] \texttt{|xs|}, \texttt{xs[i]}, \texttt{xs[..k]},
+        \texttt{xs + ys}, \texttt{xs[1..]}.
+  \item[Maps] \texttt{k in m}, \texttt{m[k]}, comprehension
+        \texttt{map k | k in m :: m[k]}.
+  \item[Sets] \texttt{s + t}, \texttt{s * t}, \texttt{s - t}, \texttt{k in s}.
+  \item[Frames] \texttt{modifies this} for heap mutation; everything else is
+        unchanged.
+  \item[Trust] \texttt{assume P}, \texttt{\{:axiom\}}; audit with
+        \texttt{dafny audit}.
+  \item[Commands] \texttt{dafny verify f.dfy}, \texttt{dafny audit f.dfy},
+        \texttt{dafny format --check f.dfy}.
+\end{description}
+
+\chapter{Verification-plan template}
+\label{app:plan}
+A verification plan should be short enough to read and precise enough to
+reproduce.  The following template is the one used by the evidence tables in
+\codepath{docs/}.
+
+\begin{lstlisting}
+Block:            <name>
+Commit:           <hash>
+Tool versions:    sby <ver>, yosys <ver>, z3 <ver>
+Design boundary:  <RTL files, parameters, clock/reset>
+Environment:      <every assume/requires, in words>
+Properties:       <every assert/ensures, in words>
+Covers:           <scenarios that must be reachable>
+Tasks:            <task, mode, depth, engine>
+Results:          <pass/fail/unknown per task>
+Trust notes:      <assumptions, axioms, tool gaps>
+Owner/date:       <name, date>
+\end{lstlisting}
+
+For each property, record:
+\begin{itemize}
+  \item its identifier (\texttt{a\_*}) and one-line meaning;
+  \item whether it is safety, liveness, or a cover;
+  \item the task that discharges it and the mode/depth;
+  \item the failure observed before the fix, if any.
+\end{itemize}
+For each environment assumption, record:
+\begin{itemize}
+  \item who provides the signal (producer, consumer, testbench);
+  \item what happens if the assumption is false;
+  \item the cover that would fail if the assumption is too strong.
+\end{itemize}
+
+\chapter{Exercises and selected solutions}
+\label{app:exercises}
+
+\section*{Exercises}
+\begin{enumerate}
+  \item \textbf{Invariant strength.} Prove that the fixed counter satisfies
+        \(count\le 6\).  Then remove the upper bound from the invariant and
+        explain which proof obligation fails.
+  \item \textbf{BMC depth.} For the buggy counter that wraps at 7, what is the
+        smallest BMC depth that reaches the bad state?  Justify the answer from
+        the transition relation, then confirm with \texttt{make formal}.
+  \item \textbf{Induction.} In the toggle pair, prove that \texttt{a == b} is
+        inductive and that \texttt{!a || b} is not.  Give the unreachable state
+        that breaks the induction step.
+  \item \textbf{Vacuity.} Add \texttt{assume (!in\_valid)} to a ready/valid
+        harness.  Which assertions still pass, and which cover fails?  Explain
+        why a passing assertion is not evidence here.
+  \item \textbf{Dafny loop.} Write a Dafny method that computes the maximum of
+        a non-empty sequence, with a postcondition and a loop invariant.  Prove
+        it with \texttt{dafny verify}.
+  \item \textbf{Dafny termination.} Write a recursive function that reverses a
+        sequence.  Give its \texttt{decreases} clause and prove that reversing
+        twice is the identity.
+  \item \textbf{SMT encoding.} Encode a 4-bit counter that saturates at 15 as an
+        SMT-LIB query.  Ask whether it can reach 0 from 15 in one step.  Which
+        logic did you use, and why?
+  \item \textbf{Unsat core.} Build three assumptions about a FIFO's count that
+        cannot all hold.  Use named assertions and \texttt{get-unsat-core} to
+        identify the conflicting set.
+  \item \textbf{Refinement.} Extend the Dafny queue with a \texttt{Size}
+        method and a postcondition relating it to \texttt{|contents|}.  Then
+        add a capacity bound and a full precondition.
+  \item \textbf{Arbiter fairness.} State a fairness property for the arbiter
+        and explain why the current safety proof does not establish it.  What
+        assumption would a liveness proof need?
+\end{enumerate}
+
+\section*{Selected solutions}
+\begin{enumerate}
+  \item The inductive step needs
+        \(count\le 6 \land T(count,count') \Rightarrow count'\le 6\).  With
+        only \(count\le 7\) (or no upper bound), the solver can choose an
+        unreachable predecessor that steps to 7.  The upper bound is the
+        strengthening that excludes it.
+  \item The bad state is 7, reached after seven increments from 0:
+        \(0\to1\to\cdots\to7\).  BMC depth 7 is the first depth whose unrolling
+        contains \(s_7=7\); depth 6 is unsatisfiable.
+  \item \texttt{a == b} is inductive because both bits toggle together.
+        \texttt{!a || b} is true on reachable states but the unreachable state
+        \((a,b)=(0,1)\) satisfies it and steps to \((1,0)\), which violates it.
+  \item With \texttt{assume (!in\_valid)}, all assertions about idle behavior
+        pass, but covers that require a transfer (pass-through, stall-then-release)
+        fail.  The assertions are vacuous with respect to the protocol's
+        interesting behavior.
+  \item A suitable invariant is
+        \[
+          m = \max(xs[0..i-1]),
+        \]
+        with \(1\le i\le |xs|\), and a final postcondition
+        \(\forall j.\ m\ge xs[j]\).  The body updates \(m\) when
+        \(xs[i] > m\).
+  \item For \texttt{rev}, use \texttt{decreases |xs|}.  The double-reversal
+        lemma is proved by induction on the sequence, with the helper lemma
+        \texttt{rev(xs + [x]) == [x] + rev(xs)}.
+  \item Use \texttt{QF\_BV}.  The query is
+        \texttt{(assert (= s0 \#xf))}, \texttt{(assert (= s1 \#x0))},
+        \texttt{(assert (= s1 (ite (= s0 \#xf) \#xf (bvadd s0 \#x1))))}; it is
+        unsatisfiable.  Saturation is an \texttt{ite}, not a modulo add.
+  \item For example, name \texttt{(>= count 0)}, \texttt{(<= count DEPTH)},
+        and \texttt{(= count (+ DEPTH 1))}.  The core is the bound and the
+        out-of-range equality.
+  \item \texttt{method Size() returns (n: nat) ensures n == |contents|}.
+        With a capacity, add \texttt{invariant |contents| <= CAP} to
+        \texttt{Enqueue} and \texttt{requires |contents| < CAP}.
+  \item A fairness property is ``if client 1 requests continuously and client 0
+        is idle infinitely often, client 1 is eventually granted''.  The
+        safety proof says nothing about infinite traces; a liveness proof needs
+        a fairness assumption and a strong-fairness or ranking argument.
+\end{enumerate}
+
 \chapter{Glossary}
 \begin{description}
-  \item[Assumption] Constraint on environment/state used by the proof (\texttt{assume}).
+  \item[Abstraction function] Map from concrete to abstract state used in a
+        refinement proof.
   \item[Assertion] Required property (\texttt{assert}).
-  \item[BMC] Bounded model checking; searches for counterexamples up to depth \(k\).
+  \item[Assumption] Constraint on environment/state used by the proof
+        (\texttt{assume}, \texttt{requires}).
+  \item[BMC] Bounded model checking; searches for counterexamples up to depth
+        \(k\).
   \item[CEX] Counterexample trace.
+  \item[Contract] Precondition/postcondition pair describing a method's
+        behavior.
   \item[Cover] Reachability witness (\texttt{cover}).
-  \item[Inductive invariant] Property true initially and preserved by every transition.
+  \item[EUF] Theory of equality and uninterpreted functions; congruence
+        without definitions.
+  \item[Ghost state] Proof-only state erased before execution.
+  \item[Inductive invariant] Property true initially and preserved by every
+        transition.
   \item[$k$-induction] Induction over \(k\)-step unrollings.
+  \item[Model (solver)] A satisfying assignment returned by a solver.
+  \item[PDR/IC3] Property-directed reachability; an unbounded safety prover
+        that learns inductive invariants.
+  \item[Refinement] Every observable behavior of an implementation is allowed
+        by its specification.
   \item[Safety] Bad states are never reached.
-  \item[Vacuity] Proof passes only because assumptions eliminate relevant behavior.
+  \item[SMT] Satisfiability modulo theories.
+  \item[Trigger] Pattern that guides quantifier instantiation.
+  \item[Unsat core] A subset of assertions that is already inconsistent.
+  \item[Vacuity] Proof passes only because assumptions eliminate relevant
+        behavior.
+  \item[VC] Verification condition; a logical formula whose validity implies
+        correctness.
+  \item[WP] Weakest precondition; the largest set of states from which a
+        command establishes a postcondition.
 \end{description}
+
+\printbibliography[heading=bibintoc,title={References}]
 
 \end{document}

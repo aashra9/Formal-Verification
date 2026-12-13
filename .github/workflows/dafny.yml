@@ -1,0 +1,42 @@
+name: Dafny
+
+on:
+  push:
+    paths:
+      - "code/dafny/**"
+      - "Makefile"
+      - ".github/workflows/dafny.yml"
+  pull_request:
+    paths:
+      - "code/dafny/**"
+      - "Makefile"
+      - ".github/workflows/dafny.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: dafny-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Dafny 4.11.0
+        uses: dafny-lang/setup-dafny-action@v1
+        with:
+          dafny-version: "4.11.0"
+
+      - name: Verify examples
+        run: make dafny
+
+      - name: Check expected failures
+        run: make check-dafny
+
+      - name: Run soundness audit demo
+        run: make audit-dafny

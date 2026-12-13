@@ -19,6 +19,16 @@ code/**/formal/*.sby_*
 *.fst
 *.gtkw
 
+# Dafny / Python build artifacts
+code/dafny/**/bin/
+code/dafny/**/obj/
+code/dafny/**/*.dll
+code/dafny/**/*.deps.json
+code/dafny/**/*.runtimeconfig.json
+code/z3/**/__pycache__/
+code/z3/**/.venv/
+*.pyc
+
 # Editor / tooling
 .vscode/*
 !.vscode/settings.json
@@ -27,6 +37,9 @@ code/**/formal/*.sby_*
 
 # Local scratch
 /tmp/
+
+# Reference checkout of the Tau workspace (separate repo, not vendored)
+/tau/
 
 # LaTeX build artifacts
 Lecture-Notes/build/

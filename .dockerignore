@@ -7,6 +7,10 @@
 **/*_bmc
 **/*_prove
 **/*_cover
+**/__pycache__
+**/.venv
+**/bin
+**/obj
 **/*.vcd
 **/*.fst
 **/*.log

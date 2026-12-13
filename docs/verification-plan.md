@@ -12,6 +12,10 @@ CI runs the proofs inside the pinned OSS CAD Suite image (see `OSS_CAD_SUITE_TAG
 
 Status values: `todo`, `bmc-pass`, `prove-pass`, `cover-pass`, `fail-expected` (a demo task that is supposed to fail), `blocked`, `not-run`.
 
+This document covers the SystemVerilog/Sby examples.  The Dafny and Z3
+evidence is tracked separately in `docs/program-and-solver-plan.md`; the tool
+versions for both are in `docs/toolchain.md`.
+
 ## 00_intro_assert
 - **Intent:** smoke test for the harness/assert/assume/cover + Sby flow.
 - **Harness:** `code/00_intro_assert/formal/load_reg_props.sv`, `load_reg.sby` (`bmc prove cover`).

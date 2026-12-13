@@ -1,0 +1,12 @@
+; Unsat core: which named assertions contradict each other?
+(set-logic QF_UF)
+(set-option :produce-unsat-cores true)
+(declare-sort U 0)
+(declare-const a U)
+(declare-const b U)
+(declare-const c U)
+(assert (! (distinct a b) :named ab))
+(assert (! (= b c) :named bc))
+(assert (! (= a c) :named ac))
+(check-sat)
+(get-unsat-core)

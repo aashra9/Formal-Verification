@@ -1,0 +1,53 @@
+{
+  "format": "tau",
+  "version": 1,
+  "title": "Lab 01: Transition systems and the counter",
+  "cells": [
+    {
+      "id": "c01",
+      "kind": "markdown",
+      "source": "# Lab 01: Transition systems and the counter\n\nThis lab accompanies Chapter 2.  We turn the running 3-bit counter into a\ntransition system, ask reachability questions with Z3, and then watch the same\ndesign run as simulation.",
+      "layout": "side-by-side"
+    },
+    {
+      "id": "c02",
+      "kind": "latex",
+      "source": "\\[\n  M = (S, \\mathrm{Init}, T), \\qquad\n  T(c,c') \\triangleq\n  (en \\land c<6 \\land c'=c+1)\n  \\lor (en \\land c=6 \\land c'=0)\n  \\lor (\\lnot en \\land c'=c).\n\\]"
+    },
+    {
+      "id": "c03",
+      "kind": "markdown",
+      "source": "## Is state 7 reachable?\n\nThe fixed counter wraps at 6, so 7 should be unreachable.  Z3 checks the\ntransition relation directly: is there a legal state that steps into 7?"
+    },
+    {
+      "id": "c04",
+      "kind": "z3",
+      "source": "; expect: unsat\n; The fixed counter never steps into 7 from a legal state.\n(set-logic QF_BV)\n(declare-const c (_ BitVec 3))\n(declare-const n (_ BitVec 3))\n(define-fun legal ((x (_ BitVec 3))) Bool (bvule x #b110))\n(define-fun T ((x (_ BitVec 3)) (y (_ BitVec 3))) Bool\n  (or (and (= x #b110) (= y #b000))\n      (and (distinct x #b110) (= y (bvadd x #b001)))))\n(assert (legal c))\n(assert (T c n))\n(assert (= n #b111))\n(check-sat)"
+    },
+    {
+      "id": "c05",
+      "kind": "markdown",
+      "source": "The buggy version wraps at 7 instead.  The same query now has a witness:\n$6 \\to 7$."
+    },
+    {
+      "id": "c06",
+      "kind": "z3",
+      "source": "; expect: sat\n; The buggy counter reaches 7 from the legal state 6.\n(set-logic QF_BV)\n(declare-const c (_ BitVec 3))\n(declare-const n (_ BitVec 3))\n(define-fun legal ((x (_ BitVec 3))) Bool (bvule x #b110))\n(define-fun T ((x (_ BitVec 3)) (y (_ BitVec 3))) Bool\n  (or (and (= x #b111) (= y #b000))\n      (and (distinct x #b111) (= y (bvadd x #b001)))))\n(assert (legal c))\n(assert (T c n))\n(assert (= n #b111))\n(check-sat)\n(get-value (c n))"
+    },
+    {
+      "id": "c07",
+      "kind": "markdown",
+      "source": "## Simulation\n\nFormal analysis reasons over the transition relation; simulation runs the\nimplementation.  The testbench below drives the fixed counter for 20 cycles\nand checks the same upper bound."
+    },
+    {
+      "id": "c08",
+      "kind": "verilog",
+      "source": "// expect: pass\nmodule counter_fixed (\n    input  logic       clk,\n    input  logic       rst_n,\n    input  logic       en,\n    output logic [2:0] count\n);\n    always_ff @(posedge clk) begin\n        if (!rst_n)\n            count <= 3'd0;\n        else if (en)\n            count <= (count == 3'd6) ? 3'd0 : count + 3'd1;\n    end\nendmodule\n\nmodule tb;\n    logic clk = 0, rst_n = 0, en = 1;\n    logic [2:0] count;\n    int errors = 0;\n\n    counter_fixed dut(.clk(clk), .rst_n(rst_n), .en(en), .count(count));\n    always #5 clk = ~clk;\n\n    initial begin\n        repeat (2) @(posedge clk);\n        rst_n = 1;\n        for (int i = 0; i < 20; i++) begin\n            @(posedge clk);\n            if (count > 6) errors++;\n        end\n        if (errors == 0) $display(\"LAB_PASS: count stayed in 0..6\");\n        else $display(\"LAB_FAIL: %0d bad cycles\", errors);\n        $finish;\n    end\nendmodule"
+    },
+    {
+      "id": "c09",
+      "kind": "markdown",
+      "source": "Simulation can only find violations it is stimulated to reach; Z3's `unsat`\ncovers every state of the abstract model.  That gap is why the rest of the\nnotes uses formal tools for the RTL and reserves simulation for intuition."
+    }
+  ]
+}

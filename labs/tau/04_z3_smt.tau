@@ -1,0 +1,77 @@
+{
+ "format": "tau",
+ "version": 1,
+ "title": "Lab 04: Z3 and SMT-LIB",
+ "cells": [
+  {
+   "id": "c01",
+   "kind": "markdown",
+   "source": "# Lab 04: Z3 and SMT-LIB\n\nThis lab accompanies Chapter 5.  Each cell isolates one theory or one solver\nfeature used by the RTL flow."
+  },
+  {
+   "id": "c02",
+   "kind": "markdown",
+   "source": "## Linear arithmetic\n\n`QF_LIA` decides linear integer constraints.  The model is one witness, not the\nonly solution."
+  },
+  {
+   "id": "c03",
+   "kind": "z3",
+   "source": "; expect: sat\n(set-logic QF_LIA)\n(declare-const x Int)\n(declare-const y Int)\n(assert (>= x 0))\n(assert (= (+ x y) 10))\n(assert (> y 4))\n(check-sat)\n(get-model)"
+  },
+  {
+   "id": "c04",
+   "kind": "markdown",
+   "source": "## Bit-vectors wrap\n\nThis is the arithmetic of RTL counters and address calculations: the sum can\nwrap below an operand."
+  },
+  {
+   "id": "c05",
+   "kind": "z3",
+   "source": "; expect: sat\n(set-logic QF_BV)\n(declare-const a (_ BitVec 8))\n(declare-const b (_ BitVec 8))\n(assert (bvult (bvadd a b) a))\n(check-sat)\n(get-value (a b))"
+  },
+  {
+   "id": "c06",
+   "kind": "markdown",
+   "source": "## Arrays: read-over-write\n\nAfter storing 42 at index $i$, a read at a different index $j$ sees the old\nvalue."
+  },
+  {
+   "id": "c07",
+   "kind": "z3",
+   "source": "; expect: unsat\n(set-logic QF_AUFLIA)\n(declare-const a (Array Int Int))\n(declare-const i Int)\n(declare-const j Int)\n(assert (distinct i j))\n(assert (distinct (select (store a i 42) j) (select a j)))\n(check-sat)"
+  },
+  {
+   "id": "c08",
+   "kind": "markdown",
+   "source": "## Uninterpreted functions: congruence\n\nEqual arguments give equal results, with no other knowledge of $f$."
+  },
+  {
+   "id": "c09",
+   "kind": "z3",
+   "source": "; expect: unsat\n(set-logic QF_UF)\n(declare-sort U 0)\n(declare-fun f (U) U)\n(declare-const a U)\n(declare-const b U)\n(assert (= a b))\n(assert (distinct (f a) (f b)))\n(check-sat)"
+  },
+  {
+   "id": "c10",
+   "kind": "markdown",
+   "source": "## Unsat cores\n\nNamed assertions make the reason for `unsat` visible: the core is a subset that\nis already inconsistent."
+  },
+  {
+   "id": "c11",
+   "kind": "z3",
+   "source": "; expect: unsat\n(set-option :produce-unsat-cores true)\n(set-logic QF_LIA)\n(declare-const n Int)\n(assert (! (>= n 0) :named lower))\n(assert (! (<= n 4) :named upper))\n(assert (! (= n 5) :named exact))\n(check-sat)\n(get-unsat-core)"
+  },
+  {
+   "id": "c12",
+   "kind": "markdown",
+   "source": "## The same overflow, by enumeration\n\nBefore trusting a solver answer, it helps to be able to reproduce it by brute\nforce on small instances."
+  },
+  {
+   "id": "c13",
+   "kind": "python",
+   "source": "# expect: pass\npairs = [(a, b) for a in range(256) for b in range(256) if (a + b) % 256 < a]\nassert pairs, \"expected an overflow witness\"\na, b = pairs[0]\nprint(\"witness:\", a, b, \"wraps to\", (a + b) % 256)"
+  },
+  {
+   "id": "c14",
+   "kind": "markdown",
+   "source": "Keep bit-widths small, avoid symbolic array indices and quantifiers in the hot\npath, and treat `unknown` as a signal to simplify the query."
+  }
+ ]
+}

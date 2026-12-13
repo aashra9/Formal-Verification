@@ -1,0 +1,62 @@
+{
+ "format": "tau",
+ "version": 1,
+ "title": "Lab 07: Sudoku as SAT",
+ "cells": [
+  {
+   "id": "c01",
+   "kind": "markdown",
+   "source": "# Lab 07: Sudoku as SAT\n\nThis lab accompanies Chapter 5.  A Sudoku is a pure decision problem: the\nrules are constraints and a completed grid is a model.  We solve the same\npuzzle three ways---raw SMT-LIB, the Z3 Python API, and a hand-written\nCNF + DPLL solver---and compare what each layer contributes."
+  },
+  {
+   "id": "c02",
+   "kind": "latex",
+   "source": "\\[\n\\begin{aligned}\n  &\\textstyle\\bigvee_{v} x_{rcv},\n  \\quad \\lnot x_{rcv} \\lor \\lnot x_{rcw}\\ (v\\neq w)\n  && \\text{one value per cell}\\\\\n  &\\textstyle\\bigvee_{c} x_{rcv}\n  && \\text{value \\(v\\) once in row \\(r\\)}\\\\\n  &\\textstyle\\bigvee_{r} x_{rcv}\n  && \\text{value \\(v\\) once in column \\(c\\)}\\\\\n  &\\textstyle\\bigvee_{(r,c)\\in B} x_{rcv}\n  && \\text{value \\(v\\) once in box \\(B\\)}\n\\end{aligned}\n\\]"
+  },
+  {
+   "id": "c03",
+   "kind": "markdown",
+   "source": "Start with a 4x4 grid so the raw SMT-LIB stays readable: values are 1..4 and\nboxes are 2x2.  The encoding is the general one, just smaller."
+  },
+  {
+   "id": "c04",
+   "kind": "z3",
+   "source": "; expect: sat\n; A 4x4 Sudoku: values 1..4, 2x2 boxes.\n(set-logic QF_LIA)\n(declare-const c00 Int) (declare-const c01 Int) (declare-const c02 Int) (declare-const c03 Int)\n(declare-const c10 Int) (declare-const c11 Int) (declare-const c12 Int) (declare-const c13 Int)\n(declare-const c20 Int) (declare-const c21 Int) (declare-const c22 Int) (declare-const c23 Int)\n(declare-const c30 Int) (declare-const c31 Int) (declare-const c32 Int) (declare-const c33 Int)\n\n; Domain\n(assert (and (<= 1 c00) (<= c00 4) (<= 1 c01) (<= c01 4) (<= 1 c02) (<= c02 4) (<= 1 c03) (<= c03 4)))\n(assert (and (<= 1 c10) (<= c10 4) (<= 1 c11) (<= c11 4) (<= 1 c12) (<= c12 4) (<= 1 c13) (<= c13 4)))\n(assert (and (<= 1 c20) (<= c20 4) (<= 1 c21) (<= c21 4) (<= 1 c22) (<= c22 4) (<= 1 c23) (<= c23 4)))\n(assert (and (<= 1 c30) (<= c30 4) (<= 1 c31) (<= c31 4) (<= 1 c32) (<= c32 4) (<= 1 c33) (<= c33 4)))\n\n; Rows, columns, boxes\n(assert (distinct c00 c01 c02 c03)) (assert (distinct c10 c11 c12 c13))\n(assert (distinct c20 c21 c22 c23)) (assert (distinct c30 c31 c32 c33))\n(assert (distinct c00 c10 c20 c30)) (assert (distinct c01 c11 c21 c31))\n(assert (distinct c02 c12 c22 c32)) (assert (distinct c03 c13 c23 c33))\n(assert (distinct c00 c01 c10 c11)) (assert (distinct c02 c03 c12 c13))\n(assert (distinct c20 c21 c30 c31)) (assert (distinct c22 c23 c32 c33))\n\n; Clues\n(assert (= c00 1)) (assert (= c03 4)) (assert (= c13 2))\n(assert (= c21 1)) (assert (= c30 4)) (assert (= c33 1))\n\n(check-sat)\n(get-model)"
+  },
+  {
+   "id": "c05",
+   "kind": "markdown",
+   "source": "A contradiction in the clues turns the same query into an unsatisfiability\nproof: row 1 now contains two 1s, so no model exists."
+  },
+  {
+   "id": "c06",
+   "kind": "z3",
+   "source": "; expect: unsat\n; A 4x4 Sudoku: values 1..4, 2x2 boxes.\n(set-logic QF_LIA)\n(declare-const c00 Int) (declare-const c01 Int) (declare-const c02 Int) (declare-const c03 Int)\n(declare-const c10 Int) (declare-const c11 Int) (declare-const c12 Int) (declare-const c13 Int)\n(declare-const c20 Int) (declare-const c21 Int) (declare-const c22 Int) (declare-const c23 Int)\n(declare-const c30 Int) (declare-const c31 Int) (declare-const c32 Int) (declare-const c33 Int)\n\n; Domain\n(assert (and (<= 1 c00) (<= c00 4) (<= 1 c01) (<= c01 4) (<= 1 c02) (<= c02 4) (<= 1 c03) (<= c03 4)))\n(assert (and (<= 1 c10) (<= c10 4) (<= 1 c11) (<= c11 4) (<= 1 c12) (<= c12 4) (<= 1 c13) (<= c13 4)))\n(assert (and (<= 1 c20) (<= c20 4) (<= 1 c21) (<= c21 4) (<= 1 c22) (<= c22 4) (<= 1 c23) (<= c23 4)))\n(assert (and (<= 1 c30) (<= c30 4) (<= 1 c31) (<= c31 4) (<= 1 c32) (<= c32 4) (<= 1 c33) (<= c33 4)))\n\n; Rows, columns, boxes\n(assert (distinct c00 c01 c02 c03)) (assert (distinct c10 c11 c12 c13))\n(assert (distinct c20 c21 c22 c23)) (assert (distinct c30 c31 c32 c33))\n(assert (distinct c00 c10 c20 c30)) (assert (distinct c01 c11 c21 c31))\n(assert (distinct c02 c12 c22 c32)) (assert (distinct c03 c13 c23 c33))\n(assert (distinct c00 c01 c10 c11)) (assert (distinct c02 c03 c12 c13))\n(assert (distinct c20 c21 c30 c31)) (assert (distinct c22 c23 c32 c33))\n\n; Clues: row 1 now contains two 1s, so it cannot be a permutation.\n(assert (= c00 1)) (assert (= c03 4)) (assert (= c13 2))\n(assert (= c21 1)) (assert (= c30 4)) (assert (= c33 1))\n(assert (= c10 1)) (assert (= c12 1))\n\n(check-sat)"
+  },
+  {
+   "id": "c07",
+   "kind": "markdown",
+   "source": "The 9x9 version in z3py is much shorter, because Python loops generate the\nconstraints.  This is the same encoding as the SMT-LIB file\n`code/z3/smt2/09_sudoku.smt2`."
+  },
+  {
+   "id": "c08",
+   "kind": "python",
+   "source": "# expect: pass\nfrom z3 import Distinct, Int, Solver, sat\n\nPUZZLE = \"\"\"\\\n530070000\n600195000\n098000060\n800060003\n400803001\n700020006\n060000280\n000419005\n000080079\n\"\"\"\ngrid = [[int(ch) for ch in line] for line in PUZZLE.splitlines()]\n\ncells = [[Int(f\"c{r}{c}\") for c in range(9)] for r in range(9)]\ns = Solver()\nfor r in range(9):\n    for c in range(9):\n        s.add(1 <= cells[r][c], cells[r][c] <= 9)\nfor i in range(9):\n    s.add(Distinct(cells[i]))\n    s.add(Distinct([cells[r][i] for r in range(9)]))\n    s.add(Distinct([cells[3 * (i // 3) + dr][3 * (i % 3) + dc]\n                    for dr in range(3) for dc in range(3)]))\nfor r in range(9):\n    for c in range(9):\n        if grid[r][c]:\n            s.add(cells[r][c] == grid[r][c])\n\nassert s.check() == sat, \"puzzle should be solvable\"\nm = s.model()\nsolution = [[m[cells[r][c]].as_long() for c in range(9)] for r in range(9)]\nfor row in solution:\n    print(\" \".join(map(str, row)))\nassert all(sorted(row) == list(range(1, 10)) for row in solution)\nprint(\"z3py: solution verified\")"
+  },
+  {
+   "id": "c09",
+   "kind": "markdown",
+   "source": "Under Z3 sits a SAT solver.  Encode each cell as nine Booleans (one-hot), add\nexactly-one clauses, and solve with a DPLL procedure that knows only unit\npropagation and backtracking.  For this puzzle, propagation alone finishes the\njob; the branching code is there for harder grids."
+  },
+  {
+   "id": "c10",
+   "kind": "python",
+   "source": "# expect: pass\n\"\"\"The SAT layer: 729 Boolean variables, CNF, unit propagation, backtracking.\"\"\"\n\nN, VALUES = 9, range(9)\nPUZZLE = [\n    \"530070000\", \"600195000\", \"098000060\", \"800060003\", \"400803001\",\n    \"700020006\", \"060000280\", \"000419005\", \"000080079\",\n]\n\ndef var(r, c, v):\n    return (r * N + c) * N + v + 1          # 1-based, as in DIMACS\n\nclauses = []\ndef add(*lits):\n    clauses.append(lits)\n\n# Exactly one value per cell.\nfor r in VALUES:\n    for c in VALUES:\n        add(*(var(r, c, v) for v in VALUES))\n        for v in VALUES:\n            for w in range(v + 1, N):\n                add(-var(r, c, v), -var(r, c, w))\n\n# Each value once per row, column, and box.  \"At most once\" is implied but\n# is added anyway: redundant clauses make propagation much stronger.\ngroups = (\n    [[var(r, c, v) for c in VALUES] for r in VALUES for v in VALUES]\n    + [[var(r, c, v) for r in VALUES] for c in VALUES for v in VALUES]\n    + [[var(3 * (b // 3) + dr, 3 * (b % 3) + dc, v)\n        for dr in range(3) for dc in range(3)]\n       for b in VALUES for v in VALUES]\n)\nfor group in groups:\n    add(*group)\n    for a in range(len(group)):\n        for b in range(a + 1, len(group)):\n            add(-group[a], -group[b])\n\n# Clues.\nfor r in VALUES:\n    for c in VALUES:\n        if int(PUZZLE[r][c]):\n            add(var(r, c, int(PUZZLE[r][c]) - 1))\n\ndef propagate(assignment):\n    assignment = dict(assignment)\n    while True:\n        unit = None\n        for clause in clauses:\n            if any(assignment.get(l) for l in clause):\n                continue\n            open_lits = [l for l in clause if -l not in assignment]\n            if not open_lits:\n                return None\n            if len(open_lits) == 1:\n                unit = open_lits[0]\n                break\n        if unit is None:\n            return assignment\n        assignment[unit] = True\n\ndef dpll(assignment=None):\n    assignment = propagate(assignment or {})\n    if assignment is None:\n        return None\n    target = None\n    for clause in clauses:\n        if any(assignment.get(l) for l in clause):\n            continue\n        open_lits = [l for l in clause if -l not in assignment]\n        if not open_lits:\n            return None\n        if target is None or len(open_lits) < len(target):\n            target = open_lits\n    if target is None:\n        return assignment\n    for choice in (target[0], -target[0]):\n        model = dpll({**assignment, choice: True})\n        if model is not None:\n            return model\n    return None\n\nprint(f\"{N * N * N} variables, {len(clauses)} clauses\")\nmodel = dpll()\nassert model is not None, \"puzzle should be satisfiable\"\nsolution = [[next(v for v in VALUES if model.get(var(r, c, v))) + 1\n             for c in VALUES] for r in VALUES]\nfor row in solution:\n    print(\" \".join(map(str, row)))\nprint(\"DPLL: solution found\")"
+  },
+  {
+   "id": "c11",
+   "kind": "markdown",
+   "source": "The SMT layer buys expressiveness---integers, `distinct`, theories---while the\nSAT layer is the search engine.  The redundant at-most-one clauses are a\nreminder that the encoding, not only the solver, determines how much search is\nneeded.  Try swapping in a harder puzzle and watch the decision count grow."
+  }
+ ]
+}

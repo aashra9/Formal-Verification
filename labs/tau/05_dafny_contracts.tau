@@ -1,0 +1,67 @@
+{
+ "format": "tau",
+ "version": 1,
+ "title": "Lab 05: Dafny contracts and invariants",
+ "cells": [
+  {
+   "id": "c01",
+   "kind": "markdown",
+   "source": "# Lab 05: Dafny contracts and invariants\n\nThis lab accompanies Chapter 6.  Each cell is a complete Dafny program; the\ndirective says whether verification should succeed."
+  },
+  {
+   "id": "c02",
+   "kind": "markdown",
+   "source": "## A contract with two postconditions\n\nThe upper bound alone would allow any large result; the selection property\nforces the result to be one of the inputs."
+  },
+  {
+   "id": "c03",
+   "kind": "dafny",
+   "source": "// expect: pass\nmethod Max(a: int, b: int) returns (m: int)\n  ensures m >= a && m >= b\n  ensures m == a || m == b\n{\n  if a >= b {\n    m := a;\n  } else {\n    m := b;\n  }\n}"
+  },
+  {
+   "id": "c04",
+   "kind": "markdown",
+   "source": "## A loop needs an invariant\n\nThe closed form connects the loop counter to the partial sum, which is exactly\nwhat the postcondition needs at exit."
+  },
+  {
+   "id": "c05",
+   "kind": "dafny",
+   "source": "// expect: pass\nmethod SumTo(n: nat) returns (s: nat)\n  ensures s == n * (n + 1) / 2\n{\n  s := 0;\n  var i := 0;\n  while i < n\n    invariant i <= n\n    invariant s == i * (i + 1) / 2\n    decreases n - i\n  {\n    i := i + 1;\n    s := s + i;\n  }\n}"
+  },
+  {
+   "id": "c06",
+   "kind": "markdown",
+   "source": "## A deliberate failure\n\nThe postcondition wants `m >= b`, but the body returns `a` on every path."
+  },
+  {
+   "id": "c07",
+   "kind": "dafny",
+   "source": "// expect: fail\nmethod BadMax(a: int, b: int) returns (m: int)\n  ensures m >= a && m >= b\n{\n  m := a;\n}"
+  },
+  {
+   "id": "c08",
+   "kind": "markdown",
+   "source": "## Termination is a separate obligation\n\nStructural recursion on `n` gives Dafny the decreasing measure."
+  },
+  {
+   "id": "c09",
+   "kind": "dafny",
+   "source": "// expect: pass\nfunction Fact(n: nat): nat\n  decreases n\n{\n  if n == 0 then 1 else n * Fact(n - 1)\n}\n\nlemma FactPositive(n: nat)\n  ensures Fact(n) > 0\n  decreases n\n{\n  if n > 0 {\n    FactPositive(n - 1);\n  }\n}"
+  },
+  {
+   "id": "c10",
+   "kind": "markdown",
+   "source": "## Refinement in miniature\n\nThe datatype is the specification, the class is the implementation, and the\npostconditions are the simulation relation."
+  },
+  {
+   "id": "c11",
+   "kind": "dafny",
+   "source": "// expect: pass\ndatatype Fifo = Fifo(contents: seq<int>)\n\nfunction Push(f: Fifo, x: int): Fifo { Fifo(f.contents + [x]) }\n\nfunction Pop(f: Fifo): (int, Fifo)\n  requires f.contents != []\n{ (f.contents[0], Fifo(f.contents[1..])) }\n\nlemma PushThenPopEmpty(x: int)\n  ensures Pop(Push(Fifo([]), x)) == (x, Fifo([]))\n{\n  var f := Push(Fifo([]), x);\n  assert f.contents == [x];\n  var (v, rest) := Pop(f);\n  assert v == x && rest == Fifo([]);\n}\n\nclass Queue {\n  var contents: seq<int>\n\n  constructor()\n    ensures contents == []\n  { contents := []; }\n\n  method Enqueue(x: int)\n    modifies this\n    ensures contents == old(contents) + [x]\n  { contents := contents + [x]; }\n\n  method Dequeue() returns (x: int)\n    requires contents != []\n    modifies this\n    ensures contents == old(contents)[1..]\n    ensures x == old(contents)[0]\n  {\n    x := contents[0];\n    contents := contents[1..];\n  }\n}"
+  },
+  {
+   "id": "c12",
+   "kind": "markdown",
+   "source": "A failed proof is information: a postcondition failure points at a return\npath, a loop failure at a weak invariant, and a termination failure at the\nvariant."
+  }
+ ]
+}

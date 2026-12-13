@@ -1,6 +1,18 @@
 # Formal verification notes
 
-These notes explain the proof style used in this repository (SystemVerilog + Yosys/SymbiYosys).
+These notes explain the proof style used in this repository (SystemVerilog + Yosys/SymbiYosys, Dafny, and Z3).
+
+## Three levels
+
+| Level | Artifact | Tool | Question |
+|---|---|---|---|
+| Solver | SMT-LIB formula | Z3 | Is this formula satisfiable? |
+| Program | Dafny methods and lemmas | Dafny | Do these contracts hold? |
+| RTL | SystemVerilog + properties | Yosys/Sby | Are all traces safe? |
+
+The RTL flow is the main subject.  Dafny and Z3 explain the layers underneath
+it: contract verification and SMT solving.  See `docs/program-and-solver-plan.md`
+for the non-RTL evidence and `Lecture-Notes/` for the theory.
 
 ## Mental model
 

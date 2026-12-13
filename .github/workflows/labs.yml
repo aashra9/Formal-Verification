@@ -1,0 +1,50 @@
+name: Labs
+
+on:
+  push:
+    paths:
+      - "labs/**"
+      - "scripts/run_tau_labs.py"
+      - "Makefile"
+      - ".github/workflows/labs.yml"
+  pull_request:
+    paths:
+      - "labs/**"
+      - "scripts/run_tau_labs.py"
+      - "Makefile"
+      - ".github/workflows/labs.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: labs-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  notebooks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Dafny 4.11.0
+        uses: dafny-lang/setup-dafny-action@v1
+        with:
+          dafny-version: "4.11.0"
+
+      - name: Install Z3 Python bindings
+        run: python -m pip install -r code/z3/requirements.txt
+
+      - name: Install Z3 and Icarus Verilog
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y z3 iverilog
+
+      - name: Run and check the lab notebooks
+        run: make labs

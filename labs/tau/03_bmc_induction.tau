@@ -1,0 +1,62 @@
+{
+ "format": "tau",
+ "version": 1,
+ "title": "Lab 03: BMC, induction, and strengthening",
+ "cells": [
+  {
+   "id": "c01",
+   "kind": "markdown",
+   "source": "# Lab 03: BMC, induction, and strengthening\n\nThis lab accompanies Chapter 4.  We unroll the counter, contrast bounded and\nunbounded reasoning, and reproduce the canonical 1-induction failure."
+  },
+  {
+   "id": "c02",
+   "kind": "markdown",
+   "source": "## Bounded model checking\n\nBMC asks whether a bad state is reachable within $k$ steps.  With a `step`\nfunction the unrolling is compact: apply it $k$ times and assert the bad state."
+  },
+  {
+   "id": "c03",
+   "kind": "z3",
+   "source": "; expect: unsat\n; BMC at depth 7: the fixed counter is not in state 7 after seven steps.\n(set-logic QF_BV)\n(define-fun step ((c (_ BitVec 3))) (_ BitVec 3)\n  (ite (= c #b110) #b000 (bvadd c #b001)))\n(assert (= (step (step (step (step (step (step (step #b000))))))) #b111))\n(check-sat)"
+  },
+  {
+   "id": "c04",
+   "kind": "z3",
+   "source": "; expect: sat\n; The buggy counter reaches 7 in exactly seven steps.\n(set-logic QF_BV)\n(define-fun step ((c (_ BitVec 3))) (_ BitVec 3)\n  (ite (= c #b111) #b000 (bvadd c #b001)))\n(assert (= (step (step (step (step (step (step (step #b000))))))) #b111))\n(check-sat)"
+  },
+  {
+   "id": "c05",
+   "kind": "markdown",
+   "source": "## The same search, explicitly\n\nA Python breadth-first search is the bounded search BMC performs symbolically,\nand it also gives the shortest distance to the bad state."
+  },
+  {
+   "id": "c06",
+   "kind": "python",
+   "source": "# expect: pass\n\"\"\"Explicit reachability: the bounded search that BMC performs symbolically.\"\"\"\nfrom collections import deque\n\ndef step_fixed(s): return (s + 1) % 7\ndef step_buggy(s): return (s + 1) % 8\n\ndef shortest_bad(step, bad, start=0):\n    dist = {start: 0}\n    queue = deque([start])\n    while queue:\n        s = queue.popleft()\n        if s == bad:\n            return dist[s]\n        n = step(s)\n        if n not in dist:\n            dist[n] = dist[s] + 1\n            queue.append(n)\n    return None\n\nassert shortest_bad(step_fixed, 7) is None\nassert shortest_bad(step_buggy, 7) == 7\nprint(\"fixed: 7 unreachable; buggy: 7 reached after 7 steps\")"
+  },
+  {
+   "id": "c07",
+   "kind": "markdown",
+   "source": "## Why 1-induction fails\n\nTake the toggle pair: both bits flip together, so $a=b$ on every reachable\nstate, and the property $P(a,b) = \\lnot a \\lor b$ is true there.  The induction\nstep also quantifies over unreachable states, and $(a,b)=(0,1)$ is one."
+  },
+  {
+   "id": "c08",
+   "kind": "z3",
+   "source": "; expect: sat\n; P is true but not 1-inductive: an unreachable predecessor violates P'.\n(set-logic QF_Bool)\n(declare-const a Bool)\n(declare-const b Bool)\n(declare-const a2 Bool)\n(declare-const b2 Bool)\n(assert (and (= a2 (not a)) (= b2 (not b))))\n(assert (and (or (not a) b) (not (or (not a2) b2))))\n(check-sat)\n(get-value (a b))"
+  },
+  {
+   "id": "c09",
+   "kind": "markdown",
+   "source": "Adding the helper invariant $a=b$ as an induction hypothesis excludes that\nstate, and the step closes."
+  },
+  {
+   "id": "c10",
+   "kind": "z3",
+   "source": "; expect: unsat\n; The strengthened hypothesis a = b makes the step inductive.\n(set-logic QF_Bool)\n(declare-const a Bool)\n(declare-const b Bool)\n(declare-const a2 Bool)\n(declare-const b2 Bool)\n(assert (and (= a2 (not a)) (= b2 (not b))))\n(assert (= a b))\n(assert (and (or (not a) b) (not (or (not a2) b2))))\n(check-sat)"
+  },
+  {
+   "id": "c11",
+   "kind": "markdown",
+   "source": "BMC finds bugs, induction proves, and strengthening makes induction possible."
+  }
+ ]
+}

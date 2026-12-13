@@ -357,6 +357,20 @@
 \usepackage{tcolorbox}
 \tcbuselibrary{skins}
 \tcbuselibrary{breakable}
+
+%--- Key-idea box for emphasis at the end of a major section.
+\newtcolorbox{keyidea}{
+  enhanced,
+  breakable,
+  colback=blue!3!white,
+  colframe=blue!45!black,
+  boxrule=0.4pt,
+  left=5pt, right=5pt, top=4pt, bottom=4pt,
+  title={Key idea},
+  fonttitle=\bfseries\small,
+  coltitle=white,
+  colbacktitle=blue!45!black,
+}
 %--- sidenote
 %--- sidenote
 \newcommand{\sidenote}[1]{%

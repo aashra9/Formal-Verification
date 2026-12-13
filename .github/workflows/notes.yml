@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - "Lecture-Notes/**"
+      - "code/**"
       - ".github/workflows/notes.yml"
   pull_request:
     paths:
       - "Lecture-Notes/**"
+      - "code/**"
       - ".github/workflows/notes.yml"
   workflow_dispatch:
 

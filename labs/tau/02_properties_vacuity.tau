@@ -1,0 +1,57 @@
+{
+ "format": "tau",
+ "version": 1,
+ "title": "Lab 02: Properties, assumptions, and vacuity",
+ "cells": [
+  {
+   "id": "c01",
+   "kind": "markdown",
+   "source": "# Lab 02: Properties, assumptions, and vacuity\n\nThis lab accompanies Chapter 3.  We write the assert/assume/cover triad as SMT\nqueries and see how a bad assumption makes an assertion pass for the wrong\nreason."
+  },
+  {
+   "id": "c02",
+   "kind": "markdown",
+   "source": "## Assertion under an assumption\n\n$P$ holds under $A$ exactly when $A \\land \\lnot P$ is unsatisfiable."
+  },
+  {
+   "id": "c03",
+   "kind": "z3",
+   "source": "; expect: unsat\n; A says the counter is legal; P says it is never 7.\n(set-logic QF_BV)\n(declare-const c (_ BitVec 3))\n(define-fun A ((x (_ BitVec 3))) Bool (bvule x #b110))\n(define-fun P ((x (_ BitVec 3))) Bool (distinct x #b111))\n(assert (and (A c) (not (P c))))\n(check-sat)"
+  },
+  {
+   "id": "c04",
+   "kind": "markdown",
+   "source": "## The bad assumption\n\nNow assume `!en`, as the vacuity demo in `code/03_vacuity_demo/` does: the\ncounter can never increment.  The assertion `count != 7` still passes, but the\ncover that would exercise progress is blocked."
+  },
+  {
+   "id": "c05",
+   "kind": "z3",
+   "source": "; expect: unsat\n; assume (!en): can the counter still reach 1?\n(set-logic QF_BV)\n(declare-const c (_ BitVec 3))\n(declare-const n (_ BitVec 3))\n(declare-const en Bool)\n(define-fun T ((x (_ BitVec 3)) (y (_ BitVec 3)) (e Bool)) Bool\n  (or (and e (= y (bvadd x #b001)))\n      (and (not e) (= y x))))\n(assert (= c #b000))\n(assert (not en))\n(assert (T c n en))\n(assert (= n #b001))\n(check-sat)"
+  },
+  {
+   "id": "c06",
+   "kind": "markdown",
+   "source": "Without the assumption the same cover has a witness: the scenario is real, it\nwas only excluded by the environment constraint."
+  },
+  {
+   "id": "c07",
+   "kind": "z3",
+   "source": "; expect: sat\n; Without assume (!en), reaching 1 is possible.\n(set-logic QF_BV)\n(declare-const c (_ BitVec 3))\n(declare-const n (_ BitVec 3))\n(declare-const en Bool)\n(define-fun T ((x (_ BitVec 3)) (y (_ BitVec 3)) (e Bool)) Bool\n  (or (and e (= y (bvadd x #b001)))\n      (and (not e) (= y x))))\n(assert (= c #b000))\n(assert (T c n en))\n(assert (= n #b001))\n(check-sat)\n(get-value (en))"
+  },
+  {
+   "id": "c08",
+   "kind": "markdown",
+   "source": "The same story in simulation: with `en` tied low, the counter stays at zero."
+  },
+  {
+   "id": "c09",
+   "kind": "verilog",
+   "source": "// expect: pass\nmodule counter (\n    input  logic       clk,\n    input  logic       rst_n,\n    input  logic       en,\n    output logic [2:0] count\n);\n    always_ff @(posedge clk) begin\n        if (!rst_n) count <= 3'd0;\n        else if (en) count <= count + 3'd1;\n    end\nendmodule\n\nmodule tb;\n    logic clk = 0, rst_n = 0, en = 0;\n    logic [2:0] count;\n    counter dut(.clk(clk), .rst_n(rst_n), .en(en), .count(count));\n    always #5 clk = ~clk;\n\n    initial begin\n        repeat (2) @(posedge clk);\n        rst_n = 1;\n        repeat (10) @(posedge clk);\n        if (count == 0) $display(\"LAB_PASS: count stayed at 0 while en was low\");\n        else $display(\"LAB_FAIL: count moved to %0d\", count);\n        $finish;\n    end\nendmodule"
+  },
+  {
+   "id": "c10",
+   "kind": "markdown",
+   "source": "A green assertion proves $A \\Rightarrow P$.  It is evidence only when $A$ is\njustified and a cover shows the interesting scenarios are still reachable."
+  }
+ ]
+}

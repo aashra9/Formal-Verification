@@ -2,7 +2,9 @@
 
 ## Scope
 
-This repository uses **SystemVerilog** for RTL and formal properties, and **Yosys + SymbiYosys (sby)** for proof orchestration.
+This repository uses **SystemVerilog** for RTL and formal properties,
+**Yosys + SymbiYosys (sby)** for RTL proof orchestration, **Dafny** for
+deductive program verification, and **Z3/SMT-LIB** for solver-level examples.
 
 The separation is deliberate:
 
@@ -10,6 +12,14 @@ The separation is deliberate:
 - `code/<example>/formal/` contains the formal harness (`*_props.sv`) and the Sby configuration (`*.sby`).
 - `.sby` files are the tool entry point: they select source files, top module, tasks, engines, and depths.
 - The default Sby scripts use Yosys' built-in frontend (`read_verilog -sv -formal`) to keep SystemVerilog source separate from tool orchestration. If a block needs broader SystemVerilog support, switch that block's `.sby` `[script]` to `read_slang` (yosys-slang, available in OSS CAD Suite).
+
+Non-RTL examples are grouped by toolchain:
+
+- `code/dafny/` contains Dafny methods, lemmas, classes, and trace models.
+- `code/z3/` contains SMT-LIB files and Python scripts using the Z3 API.
+- Dafny expected failures live under `code/dafny/06_failures/` and must fail verification.
+- Every SMT-LIB file has a sibling `.expected` file containing `sat` or `unsat`.
+- `docs/program-and-solver-plan.md` records the expected outcome and status of every non-RTL example.
 
 ## Property classes
 
@@ -71,3 +81,34 @@ A claim is considered proven only when:
 4. the checked command/config is recorded (block, task, depth/engine as applicable).
 
 Bounded `bmc` success is useful evidence but not a proof.
+
+## Non-RTL toolchain conventions
+
+Dafny and Z3 examples follow the same evidence discipline as the RTL examples,
+with different artifacts.
+
+### Dafny
+
+- A file outside `06_failures/` must verify with `dafny verify`.
+- A file under `06_failures/` must fail; `make check-dafny` enforces this.
+- `assume` and `{:axiom}` are trust boundaries.  Run `dafny audit` and record
+  any findings in the plan.
+- Use `decreases` on every loop and recursive definition that Dafny cannot
+  infer structurally.
+- Keep examples syntax-compatible with Dafny 4 (`dafny verify file.dfy`).
+
+### Z3 / SMT-LIB
+
+- Each `.smt2` file must have a sibling `.expected` file with one of `sat`,
+  `unsat`, or `unknown`.
+- The expected result is part of the test, not a comment.
+- Do not call `get-model` or `get-value` after `unsat`.
+- Pin the Python bindings in `code/z3/requirements.txt`; CI installs that file.
+- Prefer the weakest logic that covers the operators used.
+
+### Versions
+
+`docs/toolchain.md` records the versions.  `make versions` prints the local
+versions, and `make pins` checks the RTL image tag.  A change to a pinned
+Dafny or Z3 version is a change to the evidence and should be recorded in the
+plan.

@@ -1,0 +1,57 @@
+{
+ "format": "tau",
+ "version": 1,
+ "title": "Lab 06: Case studies",
+ "cells": [
+  {
+   "id": "c01",
+   "kind": "markdown",
+   "source": "# Lab 06: Case studies\n\nThis lab accompanies Chapters 9-11: the skid buffer, the FIFO, and the\narbiter.  The cells are the proof obligations in miniature."
+  },
+  {
+   "id": "c02",
+   "kind": "markdown",
+   "source": "## FIFO count stays in range\n\nIf the count starts in $[0,D]$, a pop is only legal when non-empty, a push only\nwhen there is room, and the count updates by the net transfer, then the count\ncannot leave the range."
+  },
+  {
+   "id": "c03",
+   "kind": "z3",
+   "source": "; expect: unsat\n; A FIFO count that starts in range and follows the step rule stays in range.\n(set-logic QF_LIA)\n(declare-const count Int)\n(declare-const count2 Int)\n(declare-const push Bool)\n(declare-const pop Bool)\n(define-fun D () Int 4)\n(assert (and (>= count 0) (<= count D)))\n(assert (=> pop (> count 0)))\n(assert (=> (and push (not pop)) (< count D)))\n(assert (= count2 (+ count\n  (ite (and push (not pop)) 1\n  (ite (and pop (not push)) -1 0)))))\n(assert (or (< count2 0) (> count2 D)))\n(check-sat)"
+  },
+  {
+   "id": "c04",
+   "kind": "markdown",
+   "source": "## Arbiter: mutual exclusion and legitimacy\n\nA fixed-priority two-client arbiter grants client 0 whenever it requests, and\nclient 1 only when client 0 does not.  At most one grant is active, and every\ngrant implies a request."
+  },
+  {
+   "id": "c05",
+   "kind": "z3",
+   "source": "; expect: unsat\n; No state has both grants active.\n(declare-const req0 Bool)\n(declare-const req1 Bool)\n(define-fun gnt0 () Bool req0)\n(define-fun gnt1 () Bool (and (not req0) req1))\n(assert (and gnt0 gnt1))\n(check-sat)"
+  },
+  {
+   "id": "c06",
+   "kind": "markdown",
+   "source": "## The arbiter FSM in simulation\n\nThe same mutual-exclusion property, checked cycle by cycle on the FSM."
+  },
+  {
+   "id": "c07",
+   "kind": "verilog",
+   "source": "// expect: pass\nmodule arbiter (\n    input  logic clk,\n    input  logic rst_n,\n    input  logic req0,\n    input  logic req1,\n    input  logic ack,\n    output logic gnt0,\n    output logic gnt1\n);\n    typedef enum logic [1:0] { IDLE, GNT0, GNT1 } state_t;\n    state_t state;\n\n    assign gnt0 = (state == GNT0);\n    assign gnt1 = (state == GNT1);\n\n    always_ff @(posedge clk) begin\n        if (!rst_n) state <= IDLE;\n        else case (state)\n            IDLE: if (req0) state <= GNT0;\n                  else if (req1) state <= GNT1;\n            GNT0: if (ack) state <= IDLE;\n            GNT1: if (ack) state <= IDLE;\n            default: state <= IDLE;\n        endcase\n    end\nendmodule\n\nmodule tb;\n    logic clk = 0, rst_n = 0, req0 = 0, req1 = 0, ack = 0;\n    logic gnt0, gnt1;\n    int errors = 0;\n\n    arbiter dut(.clk(clk), .rst_n(rst_n), .req0(req0), .req1(req1),\n                .ack(ack), .gnt0(gnt0), .gnt1(gnt1));\n    always #5 clk = ~clk;\n\n    task automatic check();\n        if (gnt0 && gnt1) errors++;\n        if (gnt0 && !req0) errors++;\n        if (gnt1 && !req1) errors++;\n    endtask\n\n    initial begin\n        repeat (2) @(posedge clk);\n        rst_n = 1;\n        req0 = 1; @(posedge clk); check();\n        ack = 1;  @(posedge clk); check();\n        ack = 0; req0 = 0; req1 = 1; @(posedge clk); check();\n        ack = 1;  @(posedge clk); check();\n        if (errors == 0) $display(\"LAB_PASS: mutex and legitimacy held\");\n        else $display(\"LAB_FAIL: %0d violations\", errors);\n        $finish;\n    end\nendmodule"
+  },
+  {
+   "id": "c08",
+   "kind": "markdown",
+   "source": "## The induction skeleton in Dafny\n\nThis is the counter trace proof from Chapter 6: an invariant preserved by a\ntransition relation, iterated along a finite trace."
+  },
+  {
+   "id": "c09",
+   "kind": "dafny",
+   "source": "// expect: pass\npredicate Inv(c: nat) { c <= 6 }\n\npredicate Step(c: nat, c2: nat, en: bool, rst: bool) {\n  if rst then c2 == 0\n  else if en then (if c == 6 then c2 == 0 else c2 == c + 1)\n  else c2 == c\n}\n\nlemma StepPreservesInv(c: nat, c2: nat, en: bool, rst: bool)\n  requires Inv(c) && Step(c, c2, en, rst)\n  ensures Inv(c2)\n{}\n\nlemma TraceInv(trace: seq<nat>, en: seq<bool>, rst: seq<bool>)\n  requires |trace| > 0\n  requires Inv(trace[0])\n  requires |en| == |trace| - 1 && |rst| == |trace| - 1\n  requires forall i :: 0 <= i < |trace| - 1 ==>\n    Step(trace[i], trace[i + 1], en[i], rst[i])\n  ensures forall i :: 0 <= i < |trace| ==> Inv(trace[i])\n{\n  var j := 0;\n  while j < |trace| - 1\n    invariant 0 <= j < |trace|\n    invariant forall i :: 0 <= i <= j ==> Inv(trace[i])\n    decreases |trace| - 1 - j\n  {\n    StepPreservesInv(trace[j], trace[j + 1], en[j], rst[j]);\n    j := j + 1;\n  }\n}"
+  },
+  {
+   "id": "c10",
+   "kind": "markdown",
+   "source": "Each case study is the same shape: a state invariant, a transition relation,\nand a proof that the relation preserves the invariant.  Only the state and the\nprotocol contract change."
+  }
+ ]
+}
