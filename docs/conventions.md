@@ -40,7 +40,20 @@ Harnesses should be written so they also work with the OSS CAD Suite toolchain (
 
 - Use a single explicit clock unless a block is genuinely multi-clock.
 - Reset polarity/behavior must be stated in the harness and documented in `docs/verification-plan.md`.
-- Properties are typically checked under `disable iff (!rst_n)` (or equivalent) after reset initialization.
+- Canonical reset idiom (used by every harness): treat `rst_n` as an input, reset for one cycle at trace start, then release it.
+
+```systemverilog
+initial past_valid = 1'b0;
+always @(posedge clk) past_valid <= 1'b1;
+
+// Assume one reset cycle at trace start, then released.
+always @(posedge clk) begin
+    if (!past_valid) assume (!rst_n);
+    else assume (rst_n);
+end
+```
+
+- Properties are typically checked under `disable iff (!rst_n)` (or the immediate-assertion equivalent `if (past_valid && $past(rst_n))`).
 
 ## Harness structure
 

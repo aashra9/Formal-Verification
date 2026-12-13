@@ -37,6 +37,8 @@ Recommended: [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) (Yo
 ```bash
 make list
 make formal
+make check-demos     # asserts the demo tasks fail/pass as documented
+make pins            # checks the toolchain image pin is consistent
 make formal EXAMPLE=06_req_ack_arbiter TASK=prove
 make formal EXAMPLE=01_counter_invariant TASK=bmc_buggy   # expected to fail
 ./scripts/run_sby.sh 05_ready_valid_fifo cover
@@ -50,7 +52,7 @@ By default the Makefile uses a local `sby` if present; otherwise it runs via the
 |---|---|---|
 | `00_intro_assert` | assert/assume/cover smoke test | `bmc prove cover` |
 | `01_counter_invariant` | invariant + BMC counterexample | `bmc_buggy prove_fixed cover_fixed` |
-| `02_induction_strengthening` | induction/strengthening demo | `bmc_buggy prove_good cover_good` |
+| `02_induction_strengthening` | induction/strengthening demo | `bmc_buggy prove_good cover_good prove_weak_expected_fail prove_strengthened cover_pair` |
 | `03_vacuity_demo` | vacuous assumptions / cover sanity | `prove_vacuous_demo cover_blocked_demo` |
 | `04_skid_buffer` | ready/valid skid buffer protocol | `bmc cover` |
 | `05_ready_valid_fifo` | FIFO invariants + shadow model | `bmc prove cover` |

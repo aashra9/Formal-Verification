@@ -15,9 +15,11 @@ module skid_buffer_props #(
     initial past_valid = 1'b0;
     always @(posedge clk) past_valid <= 1'b1;
 
-    // One reset cycle at trace start, then reset released.
-    initial rst_n = 1'b0;
-    always @(posedge clk) rst_n <= 1'b1;
+    // Assume one reset cycle at trace start, then released.
+    always @(posedge clk) begin
+        if (!past_valid) assume (!rst_n);
+        else assume (rst_n);
+    end
 
     skid_buffer #(.WIDTH(WIDTH)) dut (
         .clk(clk), .rst_n(rst_n),
@@ -61,6 +63,10 @@ module skid_buffer_props #(
                     if (qhead) q1 <= in_data; else q0 <= in_data;
                 end else if (qcount == 2'd1) begin
                     if (qhead) q0 <= in_data; else q1 <= in_data;
+                end else if (pop) begin
+                    // Full queue with a simultaneous pop: the head slot is
+                    // freed, so the pushed item becomes the new tail there.
+                    if (qhead) q1 <= in_data; else q0 <= in_data;
                 end
             end
             case ({push, pop})
@@ -78,7 +84,7 @@ module skid_buffer_props #(
             // with the shadow queue. (BMC-checked: model correspondence is
             // not 1-inductive, see the notes on induction strengthening.)
             a_model: assert (
-                (in_ready == (qcount < 2'd2)) &&
+                (in_ready == (qcount < 2'd2 || out_ready)) &&
                 (out_valid == (qcount != 2'd0)) &&
                 (!out_valid || (out_data == head))
             );

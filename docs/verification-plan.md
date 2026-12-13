@@ -8,6 +8,8 @@ This document tracks what is formally checked for each block/example.
 
 - SBY v0.71, Yosys 0.71+post, Z3 5.5.0, ABC (bundled with Yosys).
 
+CI runs the proofs inside the pinned OSS CAD Suite image (see `OSS_CAD_SUITE_TAG` in the `Makefile`); `make pins` checks that the `Makefile`, `docker/Dockerfile` and `.github/workflows/formal.yml` agree on it.
+
 Status values: `todo`, `bmc-pass`, `prove-pass`, `cover-pass`, `fail-expected` (a demo task that is supposed to fail), `blocked`, `not-run`.
 
 ## 00_intro_assert
@@ -34,6 +36,8 @@ Status values: `todo`, `bmc-pass`, `prove-pass`, `cover-pass`, `fail-expected` (
 - **Assertions:** no simultaneous `req`/`gnt`; `busy` definition consistency.
 - **Observed:** `bmc_buggy` fails (`a_mutex_req_gnt`, step 4); `prove_good` and `cover_good` pass.
 - **Status:** `fail-expected` (`bmc_buggy`), `prove-pass`, `cover-pass`.
+- **Strengthening demo:** `formal/strengthen_props.sv`, `strengthen.sby` (`prove_weak_expected_fail prove_strengthened cover_pair`) on `rtl/toggle_pair.sv`. The property `a_weak: !a || b` is true on all reachable states (`a == b` is invariant) but not 1-inductive: `(a,b)=(0,1)` satisfies it and toggles into `(1,0)`. `prove_weak_expected_fail` therefore fails induction; `prove_strengthened` adds `a_support: a == b` and passes; `cover_pair` witnesses `(1,1)`.
+- **Strengthen status:** `fail-expected` (`prove_weak_expected_fail`), `prove-pass` (`prove_strengthened`), `cover-pass` (`cover_pair`).
 
 ## 03_vacuity_demo
 - **Intent:** show a dangerous overconstraint.
@@ -48,9 +52,9 @@ Status values: `todo`, `bmc-pass`, `prove-pass`, `cover-pass`, `fail-expected` (
 - **Intent:** ready/valid skid buffer preserves handshake protocol and data order.
 - **Harness:** `code/04_skid_buffer/formal/skid_buffer_props.sv`, `skid_buffer.sby` (`bmc cover`).
 - **Assumptions:** one reset cycle at trace start; input `valid`/`data` held while stalled.
-- **Assertions:** 2-entry shadow queue correspondence: `in_ready` iff space, `out_valid` iff data, head data equals `out_data`; output stable while stalled.
+- **Assertions:** 2-entry shadow queue correspondence: `in_ready` iff space or a pop this cycle, `out_valid` iff data, head data equals `out_data`; output stable while stalled.
 - **Covers:** pass-through, stall-then-release, back-to-back, fill.
-- **Observed:** `bmc` and `cover` pass. `prove` is intentionally not included: model correspondence is not 1-inductive (see the notes on induction strengthening).
+- **Observed:** `bmc` and `cover` pass. `prove` is intentionally not included: model correspondence is not 1-inductive (see the notes on induction strengthening). `in_ready` stays high while the skid entry drains, so a release does not insert a bubble.
 - **Status:** `bmc-pass`, `cover-pass`.
 
 ## 05_ready_valid_fifo
@@ -88,6 +92,8 @@ Status values: `todo`, `bmc-pass`, `prove-pass`, `cover-pass`, `fail-expected` (
 | 2026-12-12 | 01_counter_invariant | prove_fixed/cover_fixed | same | 8/12, smtbmc z3 | pass | |
 | 2026-12-12 | 02_induction_strengthening | bmc_buggy | same | 10, smtbmc z3 | fail (expected) | CEX `a_mutex_req_gnt` step 4 |
 | 2026-12-12 | 02_induction_strengthening | prove_good/cover_good | same | 8/10, smtbmc z3 | pass | |
+| 2026-12-12 | 02_induction_strengthening | prove_weak_expected_fail | same | 6, smtbmc z3 | fail (expected) | induction step fails on `a_weak` |
+| 2026-12-12 | 02_induction_strengthening | prove_strengthened/cover_pair | same | 6/8, smtbmc z3 | pass | helper invariant `a_support` |
 | 2026-12-12 | 03_vacuity_demo | prove_vacuous_demo | same | 8, smtbmc z3 | pass (vacuous) | |
 | 2026-12-12 | 03_vacuity_demo | cover_blocked_demo | same | 12, smtbmc z3 | fail (expected) | unreached `c_reaches_6` |
 | 2026-12-12 | 04_skid_buffer | bmc/cover | same | 20, smtbmc z3 | pass | |

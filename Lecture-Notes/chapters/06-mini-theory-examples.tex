@@ -25,14 +25,22 @@ Theory lesson: a safety bug is a reachable bad state.  BMC is the right first
 tool because it gives a concrete trace.
 
 \section{02: induction strengthening}
-\codepath{code/02_induction_strengthening/} uses a tiny handshake FSM.
-The buggy version asserts both \texttt{req} and \texttt{gnt} in the same state.
-The good version separates them.
+\codepath{code/02_induction_strengthening/} has two demos.
+
+The handshake FSM: the buggy version asserts both \texttt{req} and \texttt{gnt}
+in the same state; the good version separates them.
+
+The toggle pair (\codepath{strengthen.sby}): both bits toggle together, so
+\texttt{a == b} holds on every reachable state, and the property
+\texttt{!a || b} is true.  It is not 1-inductive: the unreachable state
+\((a,b)=(0,1)\) satisfies it and toggles into \((1,0)\), which violates it.
+Adding the helper invariant \texttt{a == b} as an assertion makes the induction
+hypothesis strong enough, and the proof passes.
 
 The key lesson is not only the bug; it is proof shape.  A property \(P\) may be
 true on reachable states but non-inductive.  Strengthening invariants such as
-``busy means req or gnt'' or state/output consistency restrict unreachable
-induction states.
+\texttt{a == b} or ``busy means req or gnt'' restrict unreachable induction
+states.
 
 \section{03: vacuity demo}
 \codepath{code/03_vacuity_demo/} shows a bad assumption:

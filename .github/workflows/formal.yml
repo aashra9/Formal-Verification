@@ -5,15 +5,21 @@ on:
     paths:
       - "code/**"
       - "scripts/**"
+      - "docker/**"
       - "Makefile"
       - ".github/workflows/formal.yml"
   pull_request:
     paths:
       - "code/**"
       - "scripts/**"
+      - "docker/**"
       - "Makefile"
       - ".github/workflows/formal.yml"
   workflow_dispatch:
+
+concurrency:
+  group: formal-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -21,13 +27,20 @@ permissions:
 jobs:
   formal:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     container:
-      image: ghcr.io/yosyshq/oss-cad-suite-build:2024-05-01
+      image: ghcr.io/yosyshq/oss-cad-suite-build:2026-12-12
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check toolchain pin consistency
+        run: make pins
+
       - name: Run formal proofs
         run: make formal
+
+      - name: Check demo tasks have their expected outcome
+        run: make check-demos
 
       - name: Upload Sby artifacts on failure
         if: failure()

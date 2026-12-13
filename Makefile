@@ -1,7 +1,8 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := formal
 
-OSS_CAD_SUITE_IMAGE ?= ghcr.io/yosyshq/oss-cad-suite-build:2024-05-01
+OSS_CAD_SUITE_TAG ?= 2026-12-12
+OSS_CAD_SUITE_IMAGE ?= ghcr.io/yosyshq/oss-cad-suite-build:$(OSS_CAD_SUITE_TAG)
 DOCKER ?= docker
 
 EXAMPLES := $(sort $(foreach d,$(wildcard code/*/),$(if $(wildcard $(d)formal/*.sby),$(notdir $(patsubst %/,%,$(d))),)))
@@ -9,7 +10,7 @@ EXAMPLES := $(sort $(foreach d,$(wildcard code/*/),$(if $(wildcard $(d)formal/*.
 # Print the task names from the [tasks] section of one .sby file.
 TASKS_AWK = awk '/^\[tasks\]/{found=1;next} /^\[/{if(found)exit} found && NF{print}'
 
-.PHONY: formal list clean notes help
+.PHONY: formal list clean notes help check-demos pins
 
 formal:
 	@set -euo pipefail; \
@@ -63,6 +64,42 @@ clean:
 	find code -type d \( -name '_sby' -o -name '_pdr_tmp' -o -name '*_bmc*' -o -name '*_prove*' -o -name '*_cover*' -o -name '*.sby_*' \) -prune -exec rm -rf {} +
 	find code -name 'status.sqlite' -delete
 
+# Demo tasks that `formal` skips must still fail/pass the way the notes claim.
+check-demos:
+	@set -euo pipefail; \
+	expect_fail() { \
+	  echo "==> $$1 / $$2 (expected to fail)"; \
+	  if $(MAKE) --no-print-directory formal EXAMPLE="$$1" TASK="$$2" >/dev/null 2>&1; then \
+	    echo "ERROR: $$1 / $$2 passed but was expected to fail" >&2; \
+	    echo "       run: make formal EXAMPLE=$$1 TASK=$$2" >&2; \
+	    exit 1; \
+	  fi; \
+	  echo "    ok: failed as expected"; \
+	}; \
+	expect_pass() { \
+	  echo "==> $$1 / $$2 (expected to pass)"; \
+	  if ! $(MAKE) --no-print-directory formal EXAMPLE="$$1" TASK="$$2" >/dev/null 2>&1; then \
+	    echo "ERROR: $$1 / $$2 failed but was expected to pass" >&2; \
+	    echo "       run: make formal EXAMPLE=$$1 TASK=$$2" >&2; \
+	    exit 1; \
+	  fi; \
+	  echo "    ok: passed as expected"; \
+	}; \
+	expect_fail 01_counter_invariant bmc_buggy; \
+	expect_fail 02_induction_strengthening bmc_buggy; \
+	expect_fail 02_induction_strengthening prove_weak_expected_fail; \
+	expect_pass 03_vacuity_demo prove_vacuous_demo; \
+	expect_fail 03_vacuity_demo cover_blocked_demo
+
+# The image tag appears in several files; keep them in sync.
+pins:
+	@set -euo pipefail; \
+	want="$(OSS_CAD_SUITE_IMAGE)"; \
+	for f in docker/Dockerfile .github/workflows/formal.yml; do \
+	  grep -qF "$$want" "$$f" || { echo "$$f does not pin $$want" >&2; exit 1; }; \
+	done; \
+	echo "toolchain pin consistent: $$want"
+
 # latexmk's shebang is `#!/usr/bin/env perl`; a non-system perl earlier on
 # PATH can crash it. Prefer the system perl for the notes build.
 notes:
@@ -74,5 +111,7 @@ help:
 	@echo "  make formal EXAMPLE=<ex>           run all non-demo tasks of one example"
 	@echo "  make formal EXAMPLE=<ex> TASK=<t>  run one task"
 	@echo "  make list                          list example/task pairs"
+	@echo "  make check-demos                   run demo tasks and assert their expected outcome"
+	@echo "  make pins                          check the toolchain image pin is consistent"
 	@echo "  make notes                         build Lecture-Notes/build/main.pdf"
 	@echo "  make clean                         remove generated Sby work directories"

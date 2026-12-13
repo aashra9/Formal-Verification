@@ -28,7 +28,7 @@ unless you pass `TASK=` explicitly.
 |---|---|---|
 | `00_intro_assert` | assert/assume/cover smoke test | basic Sby flow works |
 | `01_counter_invariant` | transition system + invariant + BMC CEX | buggy counter fails BMC; fixed property passes |
-| `02_induction_strengthening` | 1-induction / strengthening / k-induction | true safety property may need support invariant or depth |
+| `02_induction_strengthening` | 1-induction / strengthening | a true property may fail 1-induction; a helper invariant closes it (`strengthen.sby`) |
 | `03_vacuity_demo` | assumptions and vacuity | overconstraining assumption gives vacuous pass; cover is blocked (run demo tasks explicitly) |
 | `04_skid_buffer` | ready/valid protocol safety | stability, no loss/duplication (2-entry shadow queue) |
 | `05_ready_valid_fifo` | invariants + reference model | no overflow/underflow + data ordering |

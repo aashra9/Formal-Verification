@@ -33,6 +33,21 @@ cover: mode cover depth 16-20
 
 Tune depth per block. Increase `prove` depth when induction needs a stronger invariant window (k-induction).
 
+## Induction and strengthening
+
+`prove` checks 1-induction by default.  A property can hold on every reachable
+state yet fail the induction step, because an unreachable state satisfies the
+property and transitions to a state that violates it.
+
+Example `02_induction_strengthening` (`formal/strengthen.sby`) shows this:
+
+- `toggle_pair` keeps `a == b` on all reachable states.
+- `a_weak: !a || b` is true, but `(a,b) = (0,1)` satisfies it and toggles into `(1,0)`.
+- `prove_weak_expected_fail` fails the induction step.
+- Adding the helper invariant `a_support: a == b` as an assertion makes the
+  induction hypothesis strong enough, and `prove_strengthened` passes
+  (smtbmc assumes every assertion in the induction step).
+
 ## Ready/valid protocol patterns
 
 Common properties for ready/valid interfaces:

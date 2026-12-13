@@ -16,7 +16,9 @@ module skid_buffer #(
     logic             skid_valid;
     logic [WIDTH-1:0] skid_data;
 
-    assign in_ready = !skid_valid;
+    // Accept a new item when the skid slot is free, or when it is draining
+    // into the output register this cycle (no bubble on release).
+    assign in_ready = !skid_valid || out_ready;
 
     always_ff @(posedge clk) begin
         if (!rst_n) begin
@@ -24,26 +26,25 @@ module skid_buffer #(
             out_data   <= '0;
             skid_valid <= 1'b0;
             skid_data  <= '0;
-        end else begin
-            // Accept into skid register when output is stalled and input is offered.
-            if (in_valid && in_ready && out_valid && !out_ready) begin
-                skid_valid <= 1'b1;
-                skid_data  <= in_data;
+        end else if (!out_valid || out_ready) begin
+            // Output register is empty or being drained: it can take the
+            // skid entry, or a fresh input item.
+            if (skid_valid) begin
+                out_valid  <= 1'b1;
+                out_data   <= skid_data;
+                skid_valid <= in_valid && in_ready;  // refill while draining
+                if (in_valid && in_ready)
+                    skid_data <= in_data;
+            end else if (in_valid && in_ready) begin
+                out_valid <= 1'b1;
+                out_data  <= in_data;
+            end else begin
+                out_valid <= 1'b0;
             end
-
-            // Output register can accept a new transfer when empty or being drained.
-            if (!out_valid || out_ready) begin
-                if (skid_valid) begin
-                    out_valid  <= 1'b1;
-                    out_data   <= skid_data;
-                    skid_valid <= 1'b0;
-                end else if (in_valid && in_ready) begin
-                    out_valid <= 1'b1;
-                    out_data  <= in_data;
-                end else begin
-                    out_valid <= 1'b0;
-                end
-            end
+        end else if (in_valid && in_ready) begin
+            // Output stalled: park the item in the skid slot.
+            skid_valid <= 1'b1;
+            skid_data  <= in_data;
         end
     end
 

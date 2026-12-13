@@ -1,0 +1,26 @@
+[tasks]
+prove_weak_expected_fail
+prove_strengthened
+cover_pair
+
+[options]
+prove_weak_expected_fail: mode prove
+prove_weak_expected_fail: depth 6
+prove_strengthened: mode prove
+prove_strengthened: depth 6
+cover_pair: mode cover
+cover_pair: depth 8
+
+[engines]
+smtbmc z3
+
+[script]
+read_verilog -sv -formal toggle_pair.sv
+prove_weak_expected_fail: read_verilog -sv -formal strengthen_props.sv
+prove_strengthened: read_verilog -sv -formal -DSTRENGTHEN strengthen_props.sv
+cover_pair: read_verilog -sv -formal -DSTRENGTHEN strengthen_props.sv
+prep -top strengthen_props
+
+[files]
+../rtl/toggle_pair.sv
+strengthen_props.sv

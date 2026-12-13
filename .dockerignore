@@ -2,6 +2,8 @@
 .github
 **/.DS_Store
 **/_sby
+**/_pdr_tmp
+**/status.sqlite
 **/*_bmc
 **/*_prove
 **/*_cover

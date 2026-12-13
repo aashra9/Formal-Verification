@@ -20,9 +20,11 @@ module ready_valid_fifo_props #(
     initial past_valid = 1'b0;
     always @(posedge clk) past_valid <= 1'b1;
 
-    // One reset cycle at trace start, then reset released.
-    initial rst_n = 1'b0;
-    always @(posedge clk) rst_n <= 1'b1;
+    // Assume one reset cycle at trace start, then released.
+    always @(posedge clk) begin
+        if (!past_valid) assume (!rst_n);
+        else assume (rst_n);
+    end
 
     ready_valid_fifo #(.WIDTH(WIDTH), .DEPTH(DEPTH)) dut (
         .clk(clk), .rst_n(rst_n),
