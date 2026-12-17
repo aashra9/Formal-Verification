@@ -3,7 +3,9 @@ $out_dir = 'build';
 $aux_dir = 'build';
 
 # SyncTeX data for forward/inverse search between the PDF and the sources.
-$pdflatex = 'pdflatex %O -synctex=1 %S';
+# nonstopmode + halt-on-error keep a failed build from waiting for input
+# forever (there is no terminal in an editor build).
+$pdflatex = 'pdflatex %O -synctex=1 -interaction=nonstopmode -halt-on-error %S';
 
 ensure_path('TEXINPUTS', './Files/Style//');
 ensure_path('BIBINPUTS', './Files/Bibliography//');

@@ -1,0 +1,359 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+  
+<!-- Mirrored from eceweb.uwaterloo.ca/~agurfink/ece750t29f18/ by HTTrack Website Copier/3.x [XR&CO'2014], Sun, 13 Dec 2026 15:36:54 GMT -->
+<!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=UTF-8" /><!-- /Added by HTTrack -->
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+
+    <title>ECE.750t29f18</title>
+    
+    <meta name="author" content="Arie Gurfinkel">
+
+    <!-- Enable responsive viewport -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Bootstrap styles -->
+    <link href="https://ece.uwaterloo.ca/~agurfink/ece750t29f18/assets/themes/bootstrap-3/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Sticky Footer -->
+    <link href="https://ece.uwaterloo.ca/~agurfink/ece750t29f18/assets/themes/bootstrap-3/bootstrap/css/bs-sticky-footer.css" rel="stylesheet">
+    
+    <!-- Custom styles -->
+    <link href="https://ece.uwaterloo.ca/~agurfink/ece750t29f18/assets/themes/bootstrap-3/css/style.css?body=1" rel="stylesheet" type="text/css" media="all">
+
+    <!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
+    <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
+    <!--[if lt IE 9]>
+      <script src="https://oss.maxcdn.com/libs/html5shiv/3.7.0/html5shiv.js"></script>
+      <script src="https://oss.maxcdn.com/libs/respond.js/1.3.0/respond.min.js"></script>
+    <![endif]-->
+
+    <!-- Fav and touch icons -->
+    <!-- Update these with your own images
+      <link rel="shortcut icon" href="images/favicon.ico">
+      <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+      <link rel="apple-touch-icon" sizes="72x72" href="images/apple-touch-icon-72x72.png">
+      <link rel="apple-touch-icon" sizes="114x114" href="images/apple-touch-icon-114x114.png">
+    -->
+
+    <!-- atom & rss feed -->
+    <link href="https://ece.uwaterloo.ca/~agurfink/ece750t29f18/atom.xml" type="application/atom+xml" rel="alternate" title="Sitewide ATOM Feed">
+    <link href="https://ece.uwaterloo.ca/~agurfink/ece750t29f18/rss.xml" type="application/rss+xml" rel="alternate" title="Sitewide RSS Feed">
+
+    <!-- mathjax support -->
+    <script src="https://cdn.mathjax.org/mathjax/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML" type="text/javascript"></script>
+  </head>
+
+  <body>
+    <div id="wrap">
+      <nav class="navbar navbar-default" role="navigation">
+        <!-- Brand and toggle get grouped for better mobile display -->
+        <div class="navbar-header">
+          <button type="button" class="navbar-toggle" data-toggle="collapse" data-target="#jb-navbar-collapse">
+            <span class="sr-only">Toggle navigation</span>
+            <span class="icon-bar"></span>
+            <span class="icon-bar"></span>
+            <span class="icon-bar"></span>
+          </button>
+          <a class="navbar-brand" href="https://ece.uwaterloo.ca/~agurfink/ece750t29f18">ECE.750t29f18</a>
+        </div>
+
+        <!-- Collect the nav links, forms, and other content for toggling -->
+        <div class="collapse navbar-collapse" id="jb-navbar-collapse">
+          <ul class="nav navbar-nav">
+            
+            
+            
+
+
+  
+    
+      
+      	
+      	<li><a href="https://ece.uwaterloo.ca/~agurfink/ece750t29f18/archive">Archive</a></li>
+      	
+      
+    
+  
+    
+      
+    
+  
+    
+      
+      	
+      	<li><a href="https://ece.uwaterloo.ca/~agurfink/ece750t29f18/categories">Categories</a></li>
+      	
+      
+    
+  
+    
+      
+    
+  
+    
+      
+      	
+      	<li><a href="https://ece.uwaterloo.ca/~agurfink/ece750t29f18/pages">Pages</a></li>
+      	
+      
+    
+  
+    
+      
+    
+  
+    
+      
+    
+  
+    
+      
+      	
+      	<li><a href="https://ece.uwaterloo.ca/~agurfink/ece750t29f18/tags">Tags</a></li>
+      	
+      
+    
+  
+    
+  
+    
+  
+
+
+
+          </ul>
+          <p class="navbar-right navbar-text">
+            Automated Program Verification&nbsp;&nbsp;&nbsp;
+          </p>
+        </div><!-- /.navbar-collapse -->
+      </nav>
+
+      <div class="container">
+        
+
+<div class="page-header">
+  <h1>ECE.750t29f18  <small>Automated Program Verification</small></h1>
+</div>
+
+<div class="row">
+  <div class="col-xs-12">
+    
+<h2 id="course-description">Course Description</h2>
+
+<p>Computer systems are becoming smaller, faster, pervasive, ubiquitous,
+mobile, connected, adaptable, and “smart”. We are increasingly
+becoming more dependent on their correct operation. The border between
+safety-critical and non-safety-critical systems is being eroded.
+Dealing with complexity requires increased automation in development,
+testing, verification, and certification.</p>
+
+<p>The dream of a <em>mechanical verifier</em> is as old as Computer Science
+itself. However, only in the last few decades have we seen a major
+breakthrough towards making it a reality. Starting with the adoption
+of Model Checking (a.k.a, Formal Verification) by the hardware
+semiconductor industry in the mid 90s, new techniques have emerged
+that combine decision procedures with novel heuristics to
+significantly automate software verification, testing, and
+certification.</p>
+
+<p>The course will introduce students to the state-of-the-art research in
+automated verification. The course focuses on the recent advances in
+SAT and SMT-based automated verification techniques including:
+Conflict-Driven Clause-Learning (CDCL), Bounded Model Checking with
+SAT solvers, Unbounded Model Checking, Interpolation-based Model
+Checking, IC3, Property Directed Reachability (PDR), Software Model
+Checking, decision procedures for Constrained Horn Clauses, SMT-based
+Unbounded Model Checking, Predicate Abstraction, and Machine
+Learning-based Invariant Synthesis.</p>
+
+<p>Additional information about the course is available in the
+course <a href="syllabus.html"><strong>syllabus</strong></a>.</p>
+
+<table class="table" style="width: auto;">
+  <thead>
+    <tr>
+      <th style="text-align: left">Details</th>
+      <th style="text-align: left">Instructor</th>
+      <th style="text-align: left">Teaching Assistant</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left"><strong>Name</strong></td>
+      <td style="text-align: left"><a href="http://ece.uwaterloo.ca/~agurfink">Prof. Arie Gurfinkel</a></td>
+      <td style="text-align: left">TBD</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><strong>Office</strong></td>
+      <td style="text-align: left">DC2522</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><strong>email</strong></td>
+      <td style="text-align: left">first . last AT uwaterloo.ca</td>
+      <td style="text-align: left">first . last AT uwaterloo.ca</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="posts">Posts</h2>
+<ul class="posts">
+  
+</ul>
+
+<h2 id="lectures">Lectures</h2>
+
+<table class="table" style="width: auto;">
+  <thead>
+    <tr>
+      <th style="text-align: left">Week</th>
+      <th style="text-align: left">Lecture</th>
+      <th style="text-align: left">Reading</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">1</td>
+      <td style="text-align: left"><a href="assets/pdf/00_Admin.pdf">Admin</a> <br /> <a href="assets/pdf/01_ModelChecking.pdf">Model Checking</a></td>
+      <td style="text-align: left">E.M. Clarke. <a href="https://www7.in.tum.de/um/25/pdf/Clarke.pdf">The Birth of Model Checking</a><br /><a href="https://link.springer.com/book/10.1007%2F978-3-319-10575-8">The Model Checking Handbook</a></td>
+    </tr>
+    <tr>
+      <td style="text-align: left">2</td>
+      <td style="text-align: left"><a href="assets/pdf/02_SAT_BMC.pdf">SAT</a></td>
+      <td style="text-align: left"><a href="https://link.springer.com/chapter/10.1007/978-3-319-10575-8_9">HBMC Ch. 9: Propositional SAT Solving</a></td>
+    </tr>
+    <tr>
+      <td style="text-align: left">3</td>
+      <td style="text-align: left"><a href="assets/pdf/02_SAT_BMC.pdf">BMC</a></td>
+      <td style="text-align: left"><a href="https://link.springer.com/chapter/10.1007/978-3-319-10575-8_10">HBMC Ch. 10: SAT-Based Model Checking</a><br /><a href="http://satassociation.org/articles/FAIA185-0457.pdf">HBAR Ch. 14: Bounded Model Checking</a> (upto Sec. 14.6)<br />D. Kroening et al. <a href="http://www.cs.cmu.edu/~svc/papers/view-publications-ckl2004.html">A Tool for Checking ANSI-C Programs</a></td>
+    </tr>
+    <tr>
+      <td style="text-align: left">4</td>
+      <td style="text-align: left"><a href="assets/pdf/03_IND_SMC.pdf">IND and SMC</a></td>
+      <td style="text-align: left"><a href="http://www.ccs.neu.edu/home/wahl/Publications/k-induction.pdf">The k-induction Principle</a><br />Sheeran et al. <a href="https://link.springer.com/chapter/10.1007/3-540-40922-X_8">Checking Safety Properties Using Induction and a SAT-Solver</a><br />Brayton and Mishchenko. <a href="https://people.eecs.berkeley.edu/~alanmi/publications/2007/tech07_pss.pdf">Scalably-Verifiable Sequential Synthesis</a><br />(Optional) D. Kroening et al. <a href="http://www.kroening.com/papers/sas2011.pdf">Software Verification Using k-Induction</a><br /><br /><a href="https://link.springer.com/chapter/10.1007/978-3-319-10575-8_7">HBMC Ch. 7: Binary Decision Diagrams</a><br /><a href="https://link.springer.com/chapter/10.1007/978-3-319-10575-8_8">HBMC Ch. 8: BDD-Based Symbolic Model Checking (upto Sec. 8.4.2)</a></td>
+    </tr>
+    <tr>
+      <td style="text-align: left">5</td>
+      <td style="text-align: left"><a href="assets/pdf/04_IMC_ITP.pdf">IMC and ITP</a></td>
+      <td style="text-align: left"><a href="http://satassociation.org/articles/FAIA185-0457.pdf">HBAR Ch. 14: Bounded Model Checking</a> (from Sec. 14.6)<br />K.L. McMillan. <a href="https://link.springer.com/chapter/10.1007%2F978-3-540-45069-6_1">Interpolation and SAT-Based Model Checking</a><br />Y. Vizel and O. Grumberg. <a href="http://www.cs.technion.ac.il/users/orna/fmcad09-interpolation-submitted.pdf">Interpolation-Sequence Based Model Checking</a><br /> A. Gurfinkel and Y. Vizel. <a href="https://www.cs.utexas.edu/users/hunt/FMCAD/FMCAD14/proceedings/19_gurfinkel.pdf">DRUPing for Interpolants</a><br /> (Optional) <a href="https://link.springer.com/chapter/10.1007/978-3-319-10575-8_14">HBMC Ch. 14: Interpolation and Model Checking</a></td>
+    </tr>
+    <tr>
+      <td style="text-align: left">6</td>
+      <td style="text-align: left"><a href="assets/pdf/05_IC3_PDR.pdf">IC3 and PDR</a></td>
+      <td style="text-align: left">A. Bradley. <a href="http://ecee.colorado.edu/~bradleya/ic3/ic3_bradley.pdf">SAT-based Model Checking without Unrolling</a><br />N. Eén, A. Mishchenko, R. K. Brayton. <a href="http://www.cs.utexas.edu/~ragerdl/fmcad11/papers/7.pdf">Efficient implementation of property directed reachability</a><br />A. Gurfinkel and A. Ivrii. <a href="https://www.cs.utexas.edu/users/hunt/FMCAD/FMCAD15/papers/paper39.pdf">Pushing to the Top</a> <br />A. Bradley. <a href="http://theory.stanford.edu/~arbrad/papers/Understanding_IC3.pdf">Understanding IC3</a><br /><a href="https://link.springer.com/chapter/10.1007/978-3-319-10575-8_20">HBMC Ch. 20: Model Checking and Deduction</a></td>
+    </tr>
+    <tr>
+      <td style="text-align: left">7</td>
+      <td style="text-align: left"><a href="assets/pdf/05_IC3_PDR.pdf">IC3 and PDR</a></td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">8</td>
+      <td style="text-align: left"><a href="assets/pdf/06_FOL_SMT.pdf">FOL, SMT</a></td>
+      <td style="text-align: left"><a href="https://link.springer.com/chapter/10.1007/978-3-319-10575-8_11">HBMC Ch. 11: Satisfiability Modulo Theories</a><br />Cimatti et al. <a href="https://link.springer.com/chapter/10.1007%2F978-3-642-54862-8_4">IC3 Modulo Theories via Implicit Predicate Abstraction</a><br />Gurfinkel et al. <a href="https://link.springer.com/chapter/10.1007%2F978-3-642-20398-5_11">Efficient Predicate Abstraction of Program Summaries</a><br /><a href="https://link.springer.com/chapter/10.1007/978-3-319-10575-8_20">HBMC Ch. 20: Model Checking and Deduction</a></td>
+    </tr>
+    <tr>
+      <td style="text-align: left">9</td>
+      <td style="text-align: left"><a href="assets/pdf/07_CHC_LIA.pdf">CHC and CHC-LRA</a></td>
+      <td style="text-align: left">Bjorner et al. <a href="https://link.springer.com/chapter/10.1007%2F978-3-319-23534-9_2">Horn Clause Solvers for Program Verification</a></td>
+    </tr>
+    <tr>
+      <td style="text-align: left">10</td>
+      <td style="text-align: left"><a href="assets/pdf/08_LIA_ICE.pdf">LIA and ICE</a></td>
+      <td style="text-align: left">Ch. 6.4 (logical view) and 6.7 in <a href="https://link.springer.com/chapter/10.1007/978-3-540-30717-4_6">Understanding and Using Linear Programming</a><br />A. Gurfinkel. <a href="https://arieg.bitbucket.io/pdf/gurfinkel_ssft15.pdf">IC3, PDR, and Friends</a><br /><strong>(New)</strong> P. Garg et al. <a href="https://link.springer.com/chapter/10.1007%2F978-3-319-08867-9_5">ICE: a robust framework for learning invariants</a><br /><strong>(New)</strong> Y. Vizel et al. <a href="https://link.springer.com/chapter/10.1007%2F978-3-319-52234-0_28">IC3 - Flipping the E in ICE</a></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="important-dates-likely-to-change-check-frequently">Important Dates (likely to change, check frequently)</h2>
+
+<table class="table" style="width: auto;">
+  <tbody>
+    <tr>
+      <td>Sep 7</td>
+      <td>A1 out</td>
+    </tr>
+    <tr>
+      <td>Sep 28</td>
+      <td>No class</td>
+    </tr>
+    <tr>
+      <td>Oct 5</td>
+      <td>A1 due</td>
+    </tr>
+    <tr>
+      <td>Oct 5</td>
+      <td>A2 out</td>
+    </tr>
+    <tr>
+      <td>Oct 12</td>
+      <td>Class at usual time and place</td>
+    </tr>
+    <tr>
+      <td>Nov 2</td>
+      <td>A2 due</td>
+    </tr>
+    <tr>
+      <td>Nov 2</td>
+      <td>A3 out</td>
+    </tr>
+    <tr>
+      <td>Nov 02</td>
+      <td>Project proposal due</td>
+    </tr>
+    <tr>
+      <td>Nov 02</td>
+      <td>No class</td>
+    </tr>
+    <tr>
+      <td>Nov 30</td>
+      <td>A3 due</td>
+    </tr>
+    <tr>
+      <td>Nov 30</td>
+      <td>last class</td>
+    </tr>
+    <tr>
+      <td>Dec 15</td>
+      <td>Project presentations</td>
+    </tr>
+  </tbody>
+</table>
+
+
+  </div>
+</div>
+
+
+      </div>
+
+    </div>
+
+    <div id="footer">
+      <div class="container">
+        <p>&copy; 2019 Arie Gurfinkel
+          with help from <a href="http://jekyllbootstrap.com/" target="_blank" title="The Definitive Jekyll Blogging Framework">Jekyll Bootstrap</a>
+          and <a href="http://getbootstrap.com/" target="_blank">Bootstrap</a>
+        </p>
+      </div>
+    </div>
+
+    
+
+
+
+
+
+    <!-- Latest compiled and minified JavaScript, requires jQuery 1.x (2.x not supported in IE8) -->
+    <!-- Placed at the end of the document so the pages load faster -->
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.10.2/jquery.min.js"></script>
+    <script src="https://ece.uwaterloo.ca/~agurfink/ece750t29f18/assets/themes/bootstrap-3/bootstrap/js/bootstrap.min.js"></script>
+  </body>
+
+<!-- Mirrored from eceweb.uwaterloo.ca/~agurfink/ece750t29f18/ by HTTrack Website Copier/3.x [XR&CO'2014], Sun, 13 Dec 2026 15:39:43 GMT -->
+</html>
+

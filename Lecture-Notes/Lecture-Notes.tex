@@ -6,6 +6,8 @@
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{float}
+\setlength{\headheight}{15pt}
+\setlength{\emergencystretch}{2em}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
 
@@ -87,13 +89,13 @@ Every concept is tied to a runnable example in \codepath{code/}.
 The notes have three parts and a set of appendices.
 
 \begin{description}
-  \item[Part~I (Foundations)] develops the proof obligations and semantics for
+  \item[Part~\ref{part:foundations} (Foundations)] develops the proof obligations and semantics for
         synchronous hardware: transition systems, safety, induction, and SVA.
-  \item[Part~II (Specification and solver foundations)] moves one level down:
+  \item[Part~\ref{part:solvers} (Specification and solver foundations)] moves one level down:
         Z3 and SMT-LIB for the solver itself, then Dafny for deductive program
         verification.  Read this part when you want to understand \emph{why}
         a proof obligation is valid or why a solver reports \texttt{unknown}.
-  \item[Part~III (Practice and case studies)] runs and modifies the RTL
+  \item[Part~\ref{part:practice} (Practice and case studies)] runs and modifies the RTL
         examples, with a chapter for each case study.
 \end{description}
 
@@ -102,14 +104,14 @@ what a solver does, read Dafny to see how contracts become solver queries, then
 read the RTL chapters to see how a model checker builds those queries from a
 clocked design.  The dependency chain is
 \[
-  \text{Part~I}
+  \text{Part~\ref{part:foundations}}
   \;\longrightarrow\;
-  \text{Part~II (Z3, then Dafny)}
+  \text{Part~\ref{part:solvers} (Z3, then Dafny)}
   \;\longrightarrow\;
-  \text{Part~III}
+  \text{Part~\ref{part:practice}}
 \]
-so Part~II can be read independently of Part~III, but the case studies assume
-Part~I.  The appendices contain cheat sheets, a verification-plan template,
+so Part~\ref{part:solvers} can be read independently of
+Part~\ref{part:practice}, but the case studies assume Part~\ref{part:foundations}.  The appendices contain cheat sheets, a verification-plan template,
 exercises with selected solutions, and a glossary.
 
 The intended workflow is: state a claim mathematically, encode it as contracts
@@ -129,7 +131,7 @@ Artifact & Role \\
 \codepath{code/z3/} & SMT-LIB and Python queries, models, unsat cores. \\
 \codepath{docs/verification-plan.md} & Human verification contract and evidence record. \\
 \bottomrule
-\end{tabular}
+\end{tabular} 
 \end{center}
 
 \let\hypercontentsline=\contentsline
@@ -145,28 +147,51 @@ Artifact & Role \\
 \chapter*{Abbreviations}
 \addcontentsline{toc}{chapter}{Abbreviations}
 
-\begin{longtable}{|p{0.30\textwidth}|p{0.60\textwidth}|}
+\begin{longtable}{|p{0.18\textwidth}|p{0.76\textwidth}|}
 \hline
-\textbf{Acronym} & \textbf{Definition} \\
-\hline
-\endfirsthead
-\hline
-\textbf{Acronym} & \textbf{Definition} \\
-\hline
-\endhead
-\hline
-\endfoot
-\hline
-\endlastfoot
+Acronym & Definition \\ \hline 
+BDD & Binary Decision Diagram \\
+BMC & Bounded Model Checking \\
+BV & Bit-Vectors \\
+CDCL & Conflict-Driven Clause Learning \\
+CEX & Counter-EXample \\
+CNF & Conjunctive Normal Form \\
+DPLL & Davis--Putnam--Logemann--Loveland SAT procedure \\
+DUT & Design Under Test \\
+EUF & Equality with Uninterpreted Functions \\
+FIFO & First In, First Out \\
+FSM & Finite-State Machine \\
+IC3 & Incremental Construction of Inductive \newline Clauses for Indubitable Correctness  \\
+LIA & Linear Integer Arithmetic \\
+PDR & Property-Directed Reachability \\
+RTL & Register-Transfer Level \\
+SAT & Boolean SATisfiability \\
+SBY & SymBiYosys \\
+SMT & Satisfiability Modulo Theories \\
+SRT & Sweeney--Robertson--Tocher division algorithm \\
+SVA & SystemVerilog Assertions \\
+UF & Uninterpreted Functions \\
+VC & Verification Condition \\
+WP & Weakest Precondition \\
+Y2K & Year 2000 (the ``Millennium bug'') \\ \hline
 \end{longtable}
 
 
 
 
-\part{Miscellaneous}
+\part*{Introduction}
+\addcontentsline{toc}{part}{Introduction}
 
 
 \chapter{Resources}
+
+\section{Books}
+
+\begin{enumerate}
+  \item Handbook of Model Checking.
+  \item Handbook of Satisfiability.
+  \item Program Proofs by K. Rustan M. Leino, 2023.
+\end{enumerate}
 
 \section{Online courses}
 
@@ -184,6 +209,15 @@ Artifact & Role \\
   \item \href{https://eceweb.uwaterloo.ca/~agurfink/ece750t29f18/}{Automated Program Verification}: The course will introduce students to the state-of-the-art research in automated verification.
   \item \href{https://www.uio.no/studier/emner/matnat/ifi/IN5110/h25/}{Specification and Verification of Parallel Systems}: Course website from the University of Oslo.
   \item \href{https://www.cs.ox.ac.uk/teaching/courses/2018-2019/computeraidedverification/}{Computer-Aided Formal Verification}: Michaelmas Term 2018  (16 lectures). Has good citations of resources.
+  \item \href{https://ilyasergey.net/PFM24/}{Practical Formal Methods}: 
+  \item \href{https://ecrionix.org/premium-course/rtl-design/}{RTL Design}: Course on Register-Transfer Level design and verification.
+  \item \href{https://csg.csail.mit.edu/6.S983/}{Secure Hardware Design}: Course on secure hardware design and verification.
+  \item \href{https://kartiknagar.github.io/old-courses/apv/lectures/}{Automated Program Verification}: Course on automated program verification.
+  \item \href{https://www.isec.tugraz.at/course/model-checking-705080-sommersemester-2023/#material}{Model Checking}: Course website from the University of Graz.
+  \item \href{https://selfie.cs.uni-salzburg.at/classes/cc/}{Compiler Construction}:
+  \item \href{https://www.cs.toronto.edu/~chechik/courses07/csc2108/index.html}{Formal Methods in Software Engineering}: Course website from the University of Toronto.
+  \item \href{https://people.eecs.berkeley.edu/~sseshia/219c/}{Formal Methods in Software Engineering}: Course website from the University of California, Berkeley.
+  \item \href{https://www.cis.upenn.edu/~cis5110/}{Formal Methods in Software Engineering}: Course website from the University of Pennsylvania.
 \end{enumerate}
 
 \section{SAT Solvers}
@@ -208,7 +242,24 @@ Artifact & Role \\
 
 \section{Video Lectures}
 
-\href{https://www.youtube.com/playlist?list=PLGyeoukah9Nbd1yRDj3ridE7PtcL91-5u}{Formal Verification Video Lectures}
+\href{https://www.youtube.com/playlist?list=PLGyeoukah9Nbd1yRDj3ridE7PtcL91-5u}{Formal Verification Video Lectures}, \href{https://www.youtube.com/playlist?list=PL9o9lNrP1luXgu97NZnQH4cxUkEGB5TJ_}{Model Checking Video Lectures}
+
+
+\section{Documentations}
+
+\begin{enumerate}
+  \item \href{https://yosyshq.readthedocs.io/en/latest/}{Yosys}.
+  \item \href{https://chipverify.com/uvm/uvm-tutorial}{UVM Tutorial}.
+\end{enumerate}
+
+\section{Conferences}
+
+\href{https://odi2026.github.io/}{ODI 2026}. \href{https://overlay.uniud.it/activities/iFM2/}{iFM 2026}
+
+
+\section{Websites}
+
+\href{https://formal.org/}{Formal Methods Website}, \href{https://www-i2.moves.rwth-aachen.de/i2/mc13/index.html}{Model Checking Course}
 
 \chapter{Motivation}
 \label{ch:motivation}
@@ -400,6 +451,312 @@ invariant.  State it, prove preservation for every iteration, and let the
 machine check the cases that random testing will never build.
 \end{keyidea}
 
+\section{Therac-25 Killer Bug}
+
+The Therac-25 was a computer-controlled medical linear accelerator built by
+AECL.  Between June 1985 and January 1987 it was involved in six known
+accidents in which patients received massive radiation overdoses; at least
+three patients died, and the machine was recalled in 1987 for extensive design
+changes \cite{therac25}.
+
+The machine had two modes, a high-energy electron beam and an X-ray (photon)
+mode, and a turntable that positioned the target and beam spreader for the
+chosen mode.  Unlike its predecessors, the Therac-25 relied on software for
+safety rather than on hardware interlocks.  A race condition in the operator
+interface made the two disagree: an experienced operator could edit the
+prescription quickly after the ``set'' command, and the software could leave
+the turntable in the electron position while the beam ran in a mode that
+expected the X-ray target.  The result was an overdose of up to a hundred
+times the prescribed dose.  The error message, ``Malfunction 54'', told the
+operator nothing useful, and AECL initially attributed the accidents to
+operator error.
+
+\paragraph{Formal-verification lesson.}
+This is a concurrency bug before it is anything else.  The safety requirement
+is an invariant: \emph{whenever the beam is on, the turntable position agrees
+with the selected mode}.  The interface is a small state machine with two
+threads (operator input and beam control), exactly the kind of object a model
+checker can explore exhaustively.  The deeper lesson is about trust: removing
+a hardware interlock moves the obligation into software, and software that has
+not been verified does not carry that obligation for free.  The notes return to
+this point in Chapter~\ref{ch:transitions}: an invariant that is not proved is
+a hope, not an interlock.
+
+\begin{keyidea}
+A hardware interlock is a proved invariant in silicon.  If you replace it with
+software, you owe the same proof---over every interleaving of the concurrent
+state machine.
+\end{keyidea}
+
+
+\section{Boeing 737 Max Bug}
+
+The Boeing 737 MAX introduced larger, forward-mounted engines.  To keep the
+aircraft's handling close to that of the earlier 737 NG, Boeing added a control
+law called MCAS (Maneuvering Characteristics Augmentation System): at high
+angles of attack with flaps up, it commanded nose-down stabilizer trim.  MCAS
+depended on a single angle-of-attack (AOA) sensor, and when that sensor was
+faulty it could push the nose down repeatedly.  Lion Air flight 610
+(29 October 2018) killed 189 people and Ethiopian Airlines flight 302
+(10 March 2019) killed 157; the fleet was grounded worldwide.  The Joint
+Authorities Technical Review documented the findings \cite{jatr}.
+
+Technically, the story is a specification failure before it is a coding
+failure.  The control law's requirement should have been ``AOA is valid'',
+meaning the redundant sensors agree; instead the implementation consumed
+whichever AOA value was selected.  The disagreement alert was not active on
+most delivered aircraft, pilot training did not describe MCAS, and the
+certification analysis assumed a pilot would diagnose and respond to an
+uncommanded trim input within a few seconds.  Each of those is an
+environment assumption, and none was checked against the humans and sensors
+that the environment actually contained.
+
+\paragraph{Formal-verification lesson.}
+The formal object here is a closed-loop system: control law, aircraft
+dynamics, sensor model with faults, and a model of the pilot.  Safety is an
+assume-guarantee property---MCAS must not drive the aircraft outside its
+envelope \emph{under the assumptions} about pilot response and sensor
+validity---and the assumptions are where the proof failed.  Even a modest
+model would have exposed the single-sensor dependency as a single point of
+failure.  This is the vacuity lesson of Chapter~\ref{ch:sva} at system scale:
+a proof about the wrong environment is not a proof.
+
+\begin{keyidea}
+Specifications quantify over the environment.  If the environment includes a
+human, then the pilot-response model is part of the specification, and the
+proof is only as good as that model.
+\end{keyidea}
+
+\section{The DAO Smart Contract Hack}
+
+The DAO was a decentralized investment fund on Ethereum.  In May 2016 it
+raised the largest crowdfund on record---worth roughly \$150 million in
+ether---and its code was public and immutable.  On 17 June 2016 an attacker
+drained about 3.6 million ether, roughly a third of the funds, by exploiting a
+reentrancy flaw in the \texttt{splitDAO} function \cite{dao}.  The Ethereum
+community responded with a hard fork in July 2016 that moved the funds to a
+recovery contract; the chain that rejected the fork continued as Ethereum
+Classic.
+
+The mechanism is a classic state-machine error.  \texttt{splitDAO} paid out
+a balance by calling an external contract before it zeroed the caller's token
+balance.  The receiving contract's fallback function called \texttt{splitDAO}
+again, recursively, so the same tokens were redeemed many times.  The
+``checks--effects--interactions'' discipline---update your own state before
+calling anyone else---is the invariant that the code violated.
+
+\paragraph{Formal-verification lesson.}
+Smart contracts are programs with an adversarial environment, which makes
+them an unusually clean target: the semantics is small (the EVM), the
+specification is economic (no account may withdraw more than it deposited),
+and the attacker is an arbitrary contract.  A proof of the invariant
+``total withdrawals never exceed total deposits'' would have needed the
+reentrancy case, because the environment can call back into the contract at
+any external call.  This is the same lesson as the Therac-25 interleaving,
+with money instead of radiation: concurrent environments break sequential
+reasoning.  Executable EVM semantics and contract-level verifiers now exist
+precisely because this class of bug is so regular.
+
+\begin{keyidea}
+An external call is a context switch.  Any invariant you rely on after the
+call must already be true before it, or the callee can re-enter and observe a
+half-updated state.
+\end{keyidea}
+
+
+\section{Mars Climate Orbiter Crash}
+The Mars Climate Orbiter was launched in December 1998 and was lost on
+23 September 1999 during Mars orbit insertion.  The investigation found a
+units mismatch: thruster impulse data supplied by Lockheed Martin was in
+pound-force seconds, while the navigation software at JPL expected
+newton-seconds \cite{mco}.  The difference is a factor of about 4.45, and it
+accumulated over the cruise.  Navigation checks did show anomalies, but they
+were discounted, and the spacecraft entered the atmosphere at an altitude far
+below the intended orbit insertion point, where it was destroyed.  The
+orbiter was a roughly \$125 million spacecraft.
+
+This is the purest interface-contract failure in the collection.  Two
+organizations agreed on a data format, and the agreement lived only in prose
+and assumptions; no type or check enforced it.  The spacecraft itself was
+otherwise behaving correctly, which is what makes the story useful: a correct component can still fail a system when the interface is wrong.
+
+\paragraph{Formal-verification lesson.}
+Units are types.  A dimension-typed interface---metres and seconds, not bare
+floats---would have rejected the data at the boundary, and a contract
+stating ``\texttt{impulse} is in newton-seconds'' is exactly a Dafny
+\texttt{requires} clause.  The deeper failure is the trust boundary between
+organizations: each side trusted the other's documentation.  The mishap board also emphasized independent verification of critical parameters and a culture in which anomalous navigation data is investigated rather than dismissed.
+
+
+\begin{keyidea}
+An interface without a checked contract is an assumption.  When two teams
+exchange numbers, the units belong in the type, not in the comment.
+\end{keyidea}
+
+\section{Toyota Camry 2005}
+
+\todo{insert description of Toyota Camry 2005 failure}
+
+
+\section{Denver Airport system}
+
+\todo{insert description of Denver Airport Luggage Handling System failure}
+
+\section{Ashton-Tate dBase}
+\todo{insert description of Ashton-Tate dBase failure}
+
+
+
+\section{CrowdStrike outage 2024}
+\todo{insert description of CrowdStrike outage 2024 failure}
+
+\chapter{History}
+
+Formal verification is the meeting point of three traditions: the logic of
+programs, the automatic exploration of temporal properties, and the decision
+procedures that make both tractable.  Table~\ref{tab:history} lists the main
+events; the sections below follow each thread.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.08\textwidth}
+                >{\raggedright\arraybackslash}p{0.42\textwidth}
+                >{\raggedright\arraybackslash}p{0.40\textwidth}}
+\toprule
+Year & Event & Consequence \\
+\midrule
+1931 & G\"odel's incompleteness theorems & no complete formal system for arithmetic \\
+1936 & Church--Turing computability & validity is undecidable in general \\
+1949 & Turing, \emph{Checking a Large Routine} & assertions on programs \\
+1960 & Davis--Putnam procedure \cite{davis-putnam} & decision procedure for propositional logic \\
+1962 & DPLL \cite{dpll} & the search loop inside modern SAT \\
+1965 & Resolution \cite{robinson} & one complete inference rule \\
+1967 & Floyd's inductive assertions \cite{floyd} & programs as predicates on state \\
+1969 & Hoare logic \cite{hoare} & compositional program proofs \\
+1977 & Temporal logic \cite{pnueli} & specifications for reactive systems \\
+1979 & Nelson--Oppen \cite{nelson-oppen} & combining theory solvers \\
+1981 & Clarke--Emerson model checking \cite{clarke-emerson} & automatic finite-state verification \\
+1986 & BDDs \cite{bryant} & symbolic state sets \\
+1992 & Symbolic model checking & industrial-scale reachability \\
+1996 & CDCL SAT (GRASP) & learning from conflicts \\
+1999 & Bounded model checking \cite{bmc} & SAT-based unrolling \\
+2001 & Chaff & fast SAT for industry \\
+2003 & MiniSat & extensible open SAT \\
+2008 & Z3 \cite{z3} & SMT as the common engine \\
+2009 & seL4 verified & proof of a real kernel \\
+2010 & Dafny \cite{dafny} & SMT-backed program verifier \\
+2011 & PDR/IC3 \cite{pdr} & unbounded proof from SAT \\
+\bottomrule
+\end{tabular}
+\caption{Main events in the three traditions behind formal verification.}
+\label{tab:history}
+\end{table}
+
+\section{Proofs and programs}
+
+The first thread is logic applied to programs.  Hilbert's program asked for
+a complete formal foundation of mathematics; G\"odel's incompleteness
+theorems (1931) showed that no sufficiently expressive system can be both
+complete and consistent, and Church and Turing (1936) showed that even
+validity is undecidable in general.  Program verification therefore had to be
+\emph{relative} from the start: prove a program correct with respect to a
+specification, taking the specification as given.
+
+Turing's 1949 report \emph{Checking a Large Routine} sketched annotating a
+program with assertions, and Floyd's 1967 paper \cite{floyd} made the idea
+precise with inductive assertions on flowcharts.  Hoare's 1969 axioms
+\cite{hoare} gave the compositional notation \(\{P\}\,C\,\{Q\}\) used in the
+Dafny chapter of these notes, and Dijkstra's weakest-precondition calculus
+(1975) turned it into a derivation method: compute the weakest precondition
+and simplify.  Denotational semantics (Scott and Strachey, 1970s) supplied
+the mathematical meaning with respect to which the rules were proved sound.
+
+The engineering thread followed: specification languages (VDM, Z, the B
+method), interactive theorem provers (LCF, HOL, Isabelle, Coq, PVS), and,
+since the 2000s, SMT-based program verifiers (Boogie, Dafny, Why3) in which
+the user writes contracts and invariants and a solver discharges the
+verification conditions.  The large landmarks---the verified seL4 kernel
+(2009) and the CompCert compiler (2009)---showed that machine-checked proofs
+of real systems were possible, and Lean with Mathlib (2010s) brought formal
+mathematics and verified software back together.
+
+The recurring shape is the one in Chapter~\ref{ch:transitions}: a program is
+a transition system, a specification is a predicate on states or
+observations, and a proof is induction over executions.  What changed over
+seventy years is who performs the induction: a person, a theorem prover, or
+an SMT solver guided by invariants.
+
+
+\section{Model checking}
+
+The second thread is automatic exploration of finite state spaces.  Pnueli's
+1977 paper \cite{pnueli} proposed temporal logic as the specification
+language for \emph{reactive} systems---systems that do not terminate, so
+pre/postcondition reasoning is not enough.  Clarke and Emerson
+\cite{clarke-emerson}, and independently Queille and Sifakis (1981--82),
+gave algorithms that decide whether a finite transition system satisfies a
+temporal formula by exploring its states.  The result was a fully automatic
+verification method for finite-state designs, at the cost of state
+explosion.
+
+Symbolic methods were the response.  Bryant's BDD paper \cite{bryant} (1986)
+gave a canonical representation of Boolean functions, and symbolic model
+checking (McMillan, 1992) represented whole \emph{sets} of states as BDDs and
+iterated the transition relation on them.  Designs with enormous state spaces
+became checkable, and the 1990s saw model checking enter industrial hardware
+flows at IBM, Intel, and elsewhere.
+
+The next shift was to SAT.  Bounded model checking \cite{bmc} unrolls \(k\)
+copies of the transition relation and asks a SAT solver for a
+counterexample; this scales well for bug finding and needs no canonical
+representation.  Unbounded proofs returned through interpolation,
+\(k\)-induction, and property-directed reachability (PDR/IC3) \cite{pdr},
+which learns inductive invariants from failed SAT queries.  The 1994 Pentium
+bug, discussed in Section~\ref{sec:pentium}, is often cited as the moment
+industry took datapath verification seriously; by the 2000s formal property
+verification of control logic was routine.
+
+These notes use this tradition directly: \(M=(S,\mathrm{Init},T)\) is the
+model, SVA is the property language, and the tasks \texttt{bmc},
+\texttt{prove}, and \texttt{cover} are the three questions---is there a
+counterexample, is there an inductive invariant, is there a witness.
+
+\section{Constraint solvers}
+
+The third thread is the decision procedures themselves.  The propositional
+case began with the Davis--Putnam procedure \cite{davis-putnam} (1960) and
+its refinement by Davis, Logemann, and Loveland \cite{dpll} (1962), which is
+still the skeleton of modern SAT solvers: unit propagation, branching, and
+backtracking.  Robinson's resolution principle \cite{robinson} (1965) gave a
+single complete inference rule for first-order logic, and unification-based
+theorem proving followed.
+
+For two decades SAT solvers were considered adequate only for small
+formulas.  The 1990s changed that: conflict-driven clause learning (GRASP,
+1996) turned each conflict into a learned clause, and efficient
+implementations (Chaff, 2001; MiniSat, 2003) with watched literals and
+activity heuristics made industrial instances tractable.  The explosion of
+SAT applications---equivalence checking, planning, bounded model
+checking---followed.
+
+Satisfiability modulo theories added decision procedures for the theories
+that hardware and programs actually use.  The Nelson--Oppen method
+\cite{nelson-oppen} (1979) showed how to combine them, and Shostak's
+congruence closure (1984) gave an efficient algorithm for the combination.
+Uninterpreted functions, linear arithmetic, arrays, and bit-vectors each got
+their own procedure, and SMT-LIB \cite{smtlib} standardized the input
+language.  Modern solvers (Z3 \cite{z3}, Yices, cvc5) combine a SAT core with
+theory solvers, and they are the engines behind both Dafny (through Boogie)
+and \texttt{smtbmc} in the RTL flow.
+
+The theory matters in practice: a bit-vector query is bit-blasted to SAT,
+while a linear-arithmetic query is decided by a simplex-based procedure.  The
+Sudoku section of Chapter~\ref{ch:z3} is a small reminder that the same
+solver can be viewed as a SAT engine or as a theory reasoner, and that the
+encoding determines which view is doing the work.
+
+
 \part{Foundations}
 \label{part:foundations}
 This part develops the vocabulary used everywhere else: transition systems,
@@ -433,7 +790,7 @@ It is easy to treat a model checker as a black box: write an assertion, press
 a button, receive a green tick.  These notes deliberately open the box.  The
 same logical question appears at three levels.
 
-\begin{table}[h]
+\begin{table}[ht]
 \centering
 \begin{tabular}{>{\raggedright\arraybackslash}p{0.12\textwidth}
                 >{\raggedright\arraybackslash}p{0.25\textwidth}
@@ -471,9 +828,9 @@ where \(M\) is the RTL model, \(\mathrm{Init}\) is its reset/initial condition,
 \]
 meaning some assumption-consistent trace reaches scenario \(C\).
 
-\begin{table}[h]
+\begin{table}[ht]
 \centering
-\begin{tabular}{>{\raggedright\arraybackslash}p{0.23\textwidth}p{0.33\textwidth}p{0.34\textwidth}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.21\textwidth}p{0.31\textwidth}p{0.32\textwidth}}
 \toprule
 Artifact & Mathematical role & Repository location \\
 \midrule
@@ -579,14 +936,15 @@ abstracted as:
 \[
   S = \{0,\ldots,7\},\qquad \mathrm{Init}=\{0\},
 \]
-\[
-  T(c,c') \triangleq (en \land c<6 \land c'=c+1) \lor (en \land c=6 \land c'=0)
-  \lor (\lnot en \land c'=c) \lor (\mathit{rst} \land c'=0).
-\]
+\begin{align*}
+  T(c,c') \triangleq{}& (en \land c<6 \land c'=c+1)
+    \lor (en \land c=6 \land c'=0)\\
+  &{}\lor (\lnot en \land c'=c) \lor (\mathit{rst} \land c'=0).
+\end{align*}
 The bad version in \codepath{counter_buggy.sv} uses \(c==7\) as the wrap point,
 which makes state \(7\) reachable.
 
-\begin{figure}[h]
+\begin{figure}[ht]
 \centering
 \begin{tikzpicture}[>=Latex,node distance=16mm,state/.style={circle,draw,minimum size=9mm}]
   \node[state] (s0) {0};
@@ -721,7 +1079,7 @@ over-approximation of reachability.
 \section{From mathematics to SVA}
 The mathematical proof obligation is separated into three kinds of formulas.
 
-\begin{table}[h]
+\begin{table}[ht]
 \centering
 \begin{tabular}{>{\raggedright\arraybackslash}p{0.18\textwidth}p{0.32\textwidth}p{0.38\textwidth}}
 \toprule
@@ -768,7 +1126,7 @@ and explicit reset assumptions are the usual guard.
 \subsection*{The operator zoo}
 The following table is the subset that covers almost all protocol properties.
 
-\begin{table}[h]
+\begin{table}[ht]
 \centering
 \begin{tabular}{>{\raggedright\arraybackslash}p{0.20\textwidth}
                 >{\raggedright\arraybackslash}p{0.36\textwidth}
@@ -920,7 +1278,7 @@ nothing about deeper depths.
 This is why BMC is an excellent bug-finding tool and a weak proof method unless
 combined with a completeness threshold (not used in these notes).
 
-\begin{figure}[h]
+\begin{figure}[ht]
 \centering
 \begin{tikzpicture}[>=Latex,node distance=20mm,
   st/.style={draw,rounded corners,minimum width=17mm,minimum height=8mm}]
@@ -1116,7 +1474,7 @@ The prefix \texttt{QF\_} means quantifier-free; \texttt{LIA} means linear
 integer arithmetic.  Using a logic that is too weak for the formula is an
 error; using one that is too strong may hurt performance.
 
-\begin{table}[h]
+\begin{table}[ht]
 \centering
 \begin{tabular}{>{\raggedright\arraybackslash}p{0.22\textwidth}
                 >{\raggedright\arraybackslash}p{0.30\textwidth}
@@ -1379,11 +1737,11 @@ the encoding is suspect.  For hardware, a second engine (SAT-based PDR versus
 SMT-based BMC) provides a similar cross-check.
 
 \section{Z3 and Sby side by side}
-\begin{table}[h]
+\begin{table}[ht]
 \centering
-\begin{tabular}{>{\raggedright\arraybackslash}p{0.22\textwidth}
-                >{\raggedright\arraybackslash}p{0.36\textwidth}
-                >{\raggedright\arraybackslash}p{0.36\textwidth}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.20\textwidth}
+                >{\raggedright\arraybackslash}p{0.34\textwidth}
+                >{\raggedright\arraybackslash}p{0.34\textwidth}}
 \toprule
 Aspect & Z3 alone & Sby with \texttt{smtbmc z3} \\
 \midrule
@@ -1402,7 +1760,7 @@ Failure mode & \texttt{unknown} & timeout, \texttt{unknown}, CEX \\
 The repository examples are deliberately small and independent.  Each query
 isolates one theory or one verification idea.
 
-\begin{table}[h]
+\begin{table}[ht]
 \centering
 \begin{tabular}{>{\raggedright\arraybackslash}p{0.34\textwidth}
                 >{\raggedright\arraybackslash}p{0.38\textwidth}
@@ -1772,7 +2130,7 @@ second invariant from \texttt{SumTo}.
 The loop body never changes \texttt{i}, so the variant \texttt{n - i} does not
 decrease.  Dafny reports a termination failure, not a postcondition failure.
 
-\begin{table}[h]
+\begin{table}[ht]
 \centering
 \begin{tabular}{>{\raggedright\arraybackslash}p{0.30\textwidth}
                 >{\raggedright\arraybackslash}p{0.30\textwidth}
@@ -1807,11 +2165,11 @@ The lesson is the same as vacuity in RTL: a green check is meaningful only when
 the trust boundary is documented.
 
 \section{Dafny and Sby side by side}
-\begin{table}[h]
+\begin{table}[ht]
 \centering
-\begin{tabular}{>{\raggedright\arraybackslash}p{0.22\textwidth}
-                >{\raggedright\arraybackslash}p{0.36\textwidth}
-                >{\raggedright\arraybackslash}p{0.36\textwidth}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.20\textwidth}
+                >{\raggedright\arraybackslash}p{0.34\textwidth}
+                >{\raggedright\arraybackslash}p{0.34\textwidth}}
 \toprule
 Aspect & Dafny & Sby/SystemVerilog \\
 \midrule
@@ -1843,6 +2201,7 @@ the expected-failure check possible.  \texttt{make dafny} deliberately skips
 the failure directory and the audit demo.
 
 \part{Practice and case studies}
+\label{part:practice}
 \chapter{Toolchain: SystemVerilog and SymbiYosys}
 
 \section{Separation of roles}
@@ -1912,7 +2271,7 @@ frontend choice in the \texttt{.sby} file, not hidden in RTL.
 A task is a proof question, an engine is a way to answer it.  The common
 combinations in this repository are:
 
-\begin{table}[h]
+\begin{table}[ht]
 \centering
 \begin{tabular}{>{\raggedright\arraybackslash}p{0.16\textwidth}
                 >{\raggedright\arraybackslash}p{0.14\textwidth}
@@ -2064,7 +2423,7 @@ one in-flight item when downstream stalls, without loss or duplication.
 Example: \codepath{code/04_skid_buffer/}.
 
 \section{Interface and state}
-\begin{table}[h]
+\begin{table}[ht]
 \centering
 \begin{tabular}{lll}
 \toprule
@@ -2214,7 +2573,7 @@ The harness proves:
 These are inductive with the count-step property and make the queue's control
 state explicit.
 
-\begin{table}[h]
+\begin{table}[ht]
 \centering
 \begin{tabular}{>{\raggedright\arraybackslash}p{0.30\textwidth}
                 >{\raggedright\arraybackslash}p{0.30\textwidth}
@@ -2308,7 +2667,7 @@ Requests are \texttt{req0/req1}; grants are \texttt{gnt0/gnt1}; \texttt{ack}
 ends the active grant.  The design is a small FSM.
 
 \section{FSM model}
-\begin{figure}[h]
+\begin{figure}[ht]
 \centering
 \begin{tikzpicture}[>=Latex,node distance=24mm,state/.style={circle,draw,minimum size=12mm}]
   \node[state] (idle) {IDLE};
@@ -2352,7 +2711,7 @@ a_grant_stable_until_ack: assert property (@(posedge clk) disable iff (!rst_n)
 \end{lstlisting}
 
 \section{Contract table}
-\begin{table}[h]
+\begin{table}[ht]
 \centering
 \begin{tabular}{>{\raggedright\arraybackslash}p{0.28\textwidth}
                 >{\raggedright\arraybackslash}p{0.30\textwidth}
@@ -2407,7 +2766,7 @@ They confirm the protocol is realizable under the assumptions.
 \section{Failure taxonomy}
 When a task fails, classify it before editing code:
 
-\begin{table}[h]
+\begin{table}[ht]
 \centering
 \begin{tabular}{>{\raggedright\arraybackslash}p{0.23\textwidth}p{0.33\textwidth}p{0.34\textwidth}}
 \toprule
@@ -2421,7 +2780,7 @@ Cover passes, prove fails & real bug or missing invariant & debug the failing as
 Dafny postcondition fails & body or contract wrong & inspect failing return path \\
 Dafny loop proof fails & invariant too weak & add the missing relation \\
 Dafny termination fails & variant not decreasing & fix variant or body \\
-Z3 returns \texttt{unknown} & quantifier/nonlinear/timeout & simplify logic, add triggers, bound the query \\
+Z3 returns \texttt{unknown} & quantifier, nonlinear, or timeout & simplify logic, add triggers, bound the query \\
 \bottomrule
 \end{tabular}
 \caption{First-response debugging matrix across the three levels.}
@@ -2619,8 +2978,8 @@ lemma L(x: int)
   ensures R(x)
 { ... }
 \end{lstlisting}
-  \item[Quantifiers] \texttt{forall i :: 0 <= i < |xs| ==> P(xs[i])},
-        \texttt{exists i :: ...}.
+  \item[Quantifiers] \texttt{forall i :: 0 <= i < |xs| ==>}\\
+        \texttt{P(xs[i])}, \texttt{exists i :: ...}.
   \item[Sequences] \texttt{|xs|}, \texttt{xs[i]}, \texttt{xs[..k]},
         \texttt{xs + ys}, \texttt{xs[1..]}.
   \item[Maps] \texttt{k in m}, \texttt{m[k]}, comprehension
@@ -2630,7 +2989,7 @@ lemma L(x: int)
         unchanged.
   \item[Trust] \texttt{assume P}, \texttt{\{:axiom\}}; audit with
         \texttt{dafny audit}.
-  \item[Commands] \texttt{dafny verify f.dfy}, \texttt{dafny audit f.dfy},
+  \item[Commands] \texttt{dafny verify f.dfy}, \texttt{dafny audit f.dfy},\\
         \texttt{dafny format --check f.dfy}.
 \end{description}
 
@@ -2739,7 +3098,8 @@ For each environment assumption, record:
   \item For example, name \texttt{(>= count 0)}, \texttt{(<= count DEPTH)},
         and \texttt{(= count (+ DEPTH 1))}.  The core is the bound and the
         out-of-range equality.
-  \item \texttt{method Size() returns (n: nat) ensures n == |contents|}.
+  \item \texttt{method Size() returns (n: nat)}\\
+        \texttt{ensures n == |contents|}.
         With a capacity, add \texttt{invariant |contents| <= CAP} to
         \texttt{Enqueue} and \texttt{requires |contents| < CAP}.
   \item A fairness property is ``if client 1 requests continuously and client 0

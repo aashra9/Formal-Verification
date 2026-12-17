@@ -1,0 +1,13 @@
+{
+  "format": "tau",
+  "version": 1,
+  "title": "Propositional Logic",
+  "cells": [
+    {
+      "id": "cmxouyjom1ted1",
+      "kind": "markdown",
+      "source": "## Notes\n\nStart writing here. Inline math such as $e^{i\\pi} + 1 = 0$ renders in the preview.",
+      "layout": "stacked"
+    }
+  ]
+}
